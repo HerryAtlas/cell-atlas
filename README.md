@@ -23,6 +23,18 @@ study library aligned with *Cell Biology* (5th ed., Higher Education Press, 2020
 
 ---
 
+## 当前进度 · 1.8.4
+
+- **七幕细胞漫游**与 **14 / 14 个程序化 3D 标本**已经可用
+- **16 章 / 44 节**教材内容与分节阅读已经对齐
+- **2 / 44 节**完成完整互动学习闭环：跨膜运输、膜的流动性与 FRAP
+- 新增独立标本馆（网页 / 单文件）和 **Windows 桌面语音原型**：7 个互动实验、Jarvis 语音调参与讲解
+- **133 项自动化测试**通过，最新网页 / 单文件版 14 个模型浏览器回归无报错
+
+> 说明：完整互动课目前是 **2 / 44**；14 个标本和 44 节内容地图不等于 44 节都已完成互动化。
+
+---
+
 ## What is this?
 
 A cell is not a diagram. It is a luminous, moving, unstable architecture. Cell
@@ -388,7 +400,7 @@ bootstrap.
 
 ---
 
-## Section 3D models · Batch 01 + 02
+## Section 3D models · 14 procedural specimens
 
 Two batches turn **fourteen high-value section topics** into **procedural 3D
 specimens** in the same optical language as the main courseware. Batch 01 covers
@@ -396,8 +408,18 @@ cell structure; Batch 02 adds the experimental methods that make those structure
 observable. Each model has rotating geometry, named anatomy labels, a teaching
 caption and a deep-link back to its textbook section.
 
+The standalone specimen museum is [docs/m.html](docs/m.html) (any model:
+`m.html#06`, 01–14). It supports structure selection, isolated viewing, focus,
+hide/show, step-through animations, playback speed, free rotate/pan, brightness,
+fullscreen, view save and downloadable structure/animation manifests. The old
+`models.html?model=<id>` deep links continue to work.
+
 <p align="center">
-  <img src="media/models-home.jpg" alt="Cell Atlas section 3D models: light microscope and specimen index" width="100%" />
+  <img src="media/models-home.jpg" alt="Cell Atlas section 3D models: prokaryote / eukaryote specimen index" width="100%" />
+</p>
+
+<p align="center">
+  <img src="media/specimen-museum.jpg" alt="Cell Atlas standalone specimen museum: membrane transport channels and pump" width="100%" />
 </p>
 
 | # | Model | Textbook section coverage |
@@ -525,6 +547,7 @@ cell-atlas/
 │  ├─ study-notes.jpg
 │  ├─ study-reader.jpg
 │  ├─ models-home.jpg
+│  ├─ specimen-museum.jpg
 │  ├─ onboarding.jpg
 │  ├─ onboarding-controls.jpg
 │  ├─ cover.jpg
