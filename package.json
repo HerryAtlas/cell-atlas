@@ -32,15 +32,23 @@
     }
   },
   "scripts": {
-    "build": "node ./build.mjs",
+    "build": "node build.mjs && node build-demo.mjs && node tools/specimens/portable.mjs \"dist/Cell Atlas 模型馆.html\"",
     "build:demo": "node ./build-demo.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:browser": "node tests/browser/smoke.mjs",
-    "test:plugin": "node tests/browser/plugin-smoke.mjs"
+    "test:plugin": "node tests/browser/plugin-smoke.mjs",
+    "build:plugin": "node build.mjs",
+    "build:portable": "node tools/specimens/portable.mjs",
+    "typecheck": "tsc --noEmit",
+    "test:models": "node tests/browser/procedural-models.cjs \"dist/Cell Atlas 模型馆.html\""
   },
   "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/three": "~0.186.0",
     "esbuild": "^0.25.10",
-    "three": "^0.186.1"
+    "three": "^0.186.1",
+    "typescript": "~5.9.3",
+    "vite": "7.3.0"
   },
   "repository": {
     "type": "git",

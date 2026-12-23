@@ -463,3 +463,10 @@ details[open] > summary .tb-sec-toggle::after { transform: rotate(0); }
   .tb-outline span, .tb-terms > div, .tb-check { border-color: #ddd; background: #fafafa; }
   .tb-sec-toggle { display: none; }
 }
+
+.tb-app { --accent: #a0e6f5; --line: #324652; }
+.tb-top { background: linear-gradient(90deg,#172e3b,#0a1521 75%); }
+.tb-side { background: linear-gradient(140deg,#132532,#0a1721 75%); }
+.tb-chapter { border-top: 2px solid #729faf; padding-top: 16px; }
+.tb-navitem.is-active { border-left-color: #ffca94; }
+.tb-chapter-kicker { color: #ebc59e; }

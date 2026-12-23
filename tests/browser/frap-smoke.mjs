@@ -43,7 +43,7 @@ export async function runFrapSmoke({ playwright, executablePath, channel,
       };
       const roi = async () => {
         if (name === 'mobile') await click('#cmLessonPeek');
-        const canvas = page.locator('#modelStage canvas');
+        const canvas = page.locator('#modelStage canvas.cm-canvas');
         const box = await canvas.boundingBox();
         assert.ok(box && box.y >= -1);
         // ROI projected from the fixed lesson camera. Use actual pointer/raycast.
@@ -56,7 +56,7 @@ export async function runFrapSmoke({ playwright, executablePath, channel,
         const links = page.locator('a[href*="model=frap"][href*="learn=1"]');
         assert.ok(await links.count() > 0, 'Membrane chapter links to FRAP lesson');
         await links.first().click(); await loaded();
-        assert.equal(await page.locator('#modelStage canvas').evaluate((el) => !!el.getContext('webgl2')), true);
+        assert.equal(await page.locator('#modelStage canvas.cm-canvas').evaluate((el) => !!el.getContext('webgl2')), true);
         await text(page.locator('#cmLessonTitle'), /膜的流动性与 FRAP/);
         await click('#cmLessonHelpToggle');
         await text(page.locator('#cmLessonHelp'), /40%.*100%/);

@@ -1,4 +1,4 @@
-import { runTransportExperiment as runExperiment } from '../transport-experiment.js';
+import { runTransportExperiment as runExperiment, transportRate } from '../transport-experiment.js';
 import { getPumpActivity } from '../transport-motion.js';
 
 export function createTransportExplore({ lesson, state, course, engine, body, $, esc, updateFooter, motionPreference, getExperimentRecords }) {
@@ -20,6 +20,7 @@ export function createTransportExplore({ lesson, state, course, engine, body, $,
     sync();
     body.querySelector('.cm-lsn-result')?.setAttribute('hidden', '');
     body.querySelector('.cm-lsn-feedback')?.remove();
+    body.querySelector('#lsnPreviewResult')?.setAttribute('hidden','');
     const status = body.querySelector('#lsnPumpStatus');
     if (status) status.textContent = pumpStatus();
     updateFooter();
@@ -32,8 +33,8 @@ export function createTransportExplore({ lesson, state, course, engine, body, $,
     return lesson.experiment.normal;
   }
 
-  function pumpStatus() {
-    const activity = getPumpActivity(state.expResult?.rate);
+  function pumpStatus(rate = state.expResult?.rate) {
+    const activity = getPumpActivity(rate);
     if (activity.id === 'pending') return '模型状态：待运行。先运行模拟，修改条件后需重新运行。';
     return '模型状态：' + activity.label + '。'
       + (motionPreference?.matches
@@ -81,6 +82,10 @@ export function createTransportExplore({ lesson, state, course, engine, body, $,
         <input id="lsnGradient" data-exp="gradient" type="range" min="0" max="100" step="5" value="${state.exp.gradient}" />
       </div>
       <label class="cm-lsn-check"><input id="lsnInhibitor" type="checkbox" ${state.exp.inhibitor ? 'checked' : ''} /> 加入哇巴因（Na⁺/K⁺ 泵抑制剂）</label>
+      <div class="cm-dock-preview">
+        <button type="button" class="cm-lsn-btn" data-act="preview-rate">自由试算</button>
+        <p id="lsnPreviewResult" hidden><strong id="lsnPreviewRate"></strong> 相对速率 · <span id="lsnPreviewObservation"></span></p>
+      </div>
       <button type="button" class="cm-lsn-btn primary" data-act="run-experiment" ${prediction ? '' : 'disabled'}>运行模拟 →</button>
       <button type="button" class="cm-lsn-btn" data-act="restore-conditions">恢复初始条件</button>
       ${result ? `
@@ -142,6 +147,16 @@ export function createTransportExplore({ lesson, state, course, engine, body, $,
     $('lsnInhibitor')?.addEventListener('change', (event) => {
       state.exp.inhibitor = event.target.checked;
       invalidateExperiment();
+    });
+    body.querySelector('[data-act="preview-rate"]')?.addEventListener('click', () => {
+      const rate = transportRate(state.exp);
+      $('lsnPreviewRate').textContent = rate + '%';
+      $('lsnPreviewObservation').textContent = state.exp.inhibitor || state.exp.atp===0
+        ? experimentObservation(rate)
+        : 'ATP 为泵的运输循环供能。在这一教学模型中，固定 ATP 供应时，调高梯度相对充足度会提高模拟速率。';
+      $('lsnPreviewResult').hidden = false;
+      $('lsnPumpStatus').textContent = pumpStatus(rate);
+      engine()?.setLessonState({ active:true, step:0, experimentRate:rate });
     });
     body.querySelector('[data-act="run-experiment"]')?.addEventListener('click', () => {
       if (!state.prediction) return;

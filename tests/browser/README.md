@@ -1,5 +1,16 @@
 # Real-browser lesson smoke tests
 
+After `pnpm build`, run `pnpm test:models` for both the Vite web gallery and
+the portable document. It checks 14 WebGL scenes, 59 parts, animation pixels,
+pause, replay, pointer controls, captions and phone width. Results are in
+`tests/browser-results/procedural/`. The test uses the Playwright package in
+this folder or PLAYWRIGHT_MODULE and the optionally provided BROWSER_EXECUTABLE.
+
+`node tests/browser/specimen-access.mjs` verifies old links and short links,
+closes the original tab, stops its own loopback server and reopens all 14
+models from the browser cache. Pass the standalone HTML file as the first
+argument to check it without a network connection as well.
+
 `node tests/browser/main-gallery.mjs` checks all seven opening movements at desktop
 and phone widths, including onboarding, chapter navigation, orbit/zoom, WebGL errors
 and division playback. Screenshots and a report are written to

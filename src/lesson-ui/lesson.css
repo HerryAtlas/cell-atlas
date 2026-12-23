@@ -176,3 +176,5 @@
 .cm-frap-graph figcaption { font-size: 12px; line-height: 1.8; color: #b3d4ce; }
 .cm-frap-graph .current-key { color: #87ffdc; }
 .cm-frap-graph .reference-key { color: #ffd193; }
+.cm-dock-preview { display:none; }
+.in-voicedock .cm-dock-preview { display:block; }

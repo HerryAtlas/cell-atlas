@@ -1,54 +1,29 @@
-import { build } from 'esbuild';
+import { build } from 'vite';
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const here = dirname(fileURLToPath(import.meta.url));
-const root = resolve(here);
+const root = fileURLToPath(new URL('.',import.meta.url));
 const docs = resolve(root, 'docs');
+await mkdir(docs,{recursive:true});
 
-await mkdir(docs, { recursive: true });
-await Promise.all([
-  build({
-    absWorkingDir: root,
-    entryPoints: ['demo/main.js'],
-    outfile: 'docs/cell-atlas.js',
-    bundle: true,
-    format: 'iife',
-    platform: 'browser',
-    target: ['chrome110', 'safari16', 'firefox110'],
-    minify: true,
-    legalComments: 'none',
-    define: { 'process.env.NODE_ENV': '"production"' },
-    logLevel: 'info',
-  }),
-  build({
-    absWorkingDir: root,
-    entryPoints: ['demo/textbook.js'],
-    outfile: 'docs/textbook.js',
-    bundle: true,
-    format: 'iife',
-    platform: 'browser',
-    target: ['chrome110', 'safari16', 'firefox110'],
-    minify: true,
-    legalComments: 'none',
-    define: { 'process.env.NODE_ENV': '"production"' },
-    logLevel: 'info',
-  }),
-  build({
-    absWorkingDir: root,
-    entryPoints: ['demo/models.js'],
-    outfile: 'docs/models.js',
-    bundle: true,
-    format: 'iife',
-    platform: 'browser',
-    target: ['chrome110', 'safari16', 'firefox110'],
-    minify: true,
-    legalComments: 'none',
-    define: { 'process.env.NODE_ENV': '"production"' },
-    logLevel: 'info',
-  }),
-]);
+// Keep the existing classroom shells and script URLs, including the desktop
+// host's allowlist. Model builders are shared with the Vite gallery.
+for (const [entry,file] of [['main','cell-atlas'],['textbook','textbook'],['models','models']]) {
+  await build({
+    root, configFile:false, publicDir:false, base:'./', logLevel:'error',
+    build:{
+      target:['chrome110','safari16','firefox110'],
+      emptyOutDir:false, outDir:docs,
+      rollupOptions:{
+        input:resolve(root,'demo/'+entry+'.js'),
+        output:{format:'iife',entryFileNames:file+'.js',inlineDynamicImports:true},
+      },
+    },
+  });
+}
+await copyFile(resolve(root, 'demo/model-previews.jpg'), resolve(docs, 'model-previews.jpg'));
+await copyFile(resolve(root, 'src/atlas-glass.css'), resolve(docs, 'atlas-glass.css'));
 await copyFile(resolve(root, 'demo/index.html'), resolve(docs, 'index.html'));
 await copyFile(resolve(root, 'demo/style.css'), resolve(docs, 'style.css'));
 await copyFile(resolve(root, 'demo/textbook.html'), resolve(docs, 'textbook.html'));
@@ -63,4 +38,5 @@ await copyFile(resolve(root, 'demo/_headers'), resolve(docs, '_headers'));
 await copyFile(resolve(root, 'icon.svg'), resolve(docs, 'icon.svg'));
 await copyFile(resolve(root, 'media/cover.jpg'), resolve(docs, 'cover.jpg'));
 await writeFile(resolve(docs, '.nojekyll'), '');
-console.log('demo built → docs/');
+await build({root,configFile:resolve(root,'vite.config.ts'),logLevel:'warn'});
+console.log('Built classroom and procedural gallery with Vite:', docs);

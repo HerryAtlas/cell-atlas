@@ -1,0 +1,5 @@
+.venv/
+model.zip
+vosk-model-small-cn-0.22/
+__pycache__/
+slides/

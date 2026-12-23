@@ -113,7 +113,7 @@ export async function runPluginSmoke({ playwright, executablePath, channel, onPr
         await page.locator('[data-open-lesson="' + id + '"]').click();
         await host.locator('#cmLesson').waitFor({ state: 'visible' });
         await page.waitForFunction(() => getComputedStyle(document.querySelector('.ca-model-backdrop')).opacity === '1');
-        assert.equal(await page.locator('.ca-model-stage canvas').evaluate((el) => !!el.getContext('webgl2')), true);
+        assert.equal(await page.locator('.ca-model-stage canvas.cm-canvas').evaluate((el) => !!el.getContext('webgl2')), true);
         assert.equal(page.url(), url + '/');
         assert.equal(page.frames().length, 1, 'Lesson is in the plugin DOM, not a remote frame');
         assert.equal(await host.locator('#cmLessonBook').evaluate((el) => el.tagName), 'BUTTON');
@@ -122,7 +122,7 @@ export async function runPluginSmoke({ playwright, executablePath, channel, onPr
       }
       async function actualPick(id) {
         if (name === 'mobile') await click('#cmLessonPeek');
-        const canvas = page.locator('.ca-model-stage canvas');
+        const canvas = page.locator('.ca-model-stage canvas.cm-canvas');
         const box = await canvas.boundingBox();
         assert.ok(box && box.width > 0 && box.height > 0);
         const x = id === 'transport' ? 0.65 : 0.59;

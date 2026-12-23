@@ -207,7 +207,7 @@ app.innerHTML = `
             </div>
             <div class="guide-block">
               <div class="guide-block-no">04</div>
-              <div><b>观察动作与亮度</b><p>拖动旋转、滚轮缩放、双击重置；模型页右下角有 20–70 的亮度滑杆，主场景也可用 − / = 调亮度。</p></div>
+              <div><b>观察动作与亮度</b><p>拖动旋转、滚轮缩放、双击重置；模型页右下角有 20–70 的亮度滑杆，主场景也可用 − / = 调亮度。在「结构分解」里点「展开」，选「平移」或「旋转」后拖动。「回正」保留进度。细胞骨架和差速离心可分步观察。在三维标本页选中结构后，点「单独查看」或「局部放大」。右上角可下载当前视角和结构清单。</p></div>
             </div>
           </div>
         </div>
@@ -485,7 +485,13 @@ setTimeout(() => { if (fromChapterLink && introOpen) dismissIntro(); }, 350);
 
 document.addEventListener('keydown', (event) => {
   const tag = event.target && event.target.tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || (event.target && event.target.isContentEditable)) return;
+  if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || event.target?.isContentEditable) return;
+  if (event.key.toLowerCase() === 'b') {
+    event.preventDefault();
+    if (!event.repeat) document.querySelector('.book-link').click();
+    return;
+  }
   if (event.key === 'Escape') {
     if (studyOpen) closeStudy();
     return;

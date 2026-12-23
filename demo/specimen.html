@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Cell Atlas · 三维模型馆</title>
+  <link rel="icon" href="data:,">
+  <style>/* SPECIMEN_STYLE */</style>
+</head>
+<body>
+  <header>
+    <div class="brand"><i aria-hidden="true"></i>CELL ATLAS</div>
+    <button id="browse" aria-haspopup="dialog" aria-label="浏览全部模型"><span aria-hidden="true">▦</span> 模型馆</button>
+    <div class="nav">
+      <button id="prev" aria-label="上一个模型">‹</button>
+      <select id="models" aria-label="选择标本"></select>
+      <button id="next" aria-label="下一个模型">›</button>
+    </div>
+    <details id="files"><summary>下载<span> ↓</span></summary><div id="downloads"></div></details>
+  </header>
+  <main>
+    <section id="viewer">
+      <div class="heading">
+        <div><small id="counter"></small><h1 id="title">正在打开模型馆</h1></div>
+        <div id="angles" role="group" aria-label="观察角度"></div>
+      </div>
+      <section id="stage" aria-label="三维标本">
+        <span id="tag" hidden></span>
+        <div id="message" role="status">正在载入模型…</div>
+        <button id="retry" hidden>重新载入</button>
+      </section>
+      <div class="toolbar">
+        <div class="row tools">
+          <div id="clips" role="group" aria-label="动画"></div>
+          <div id="freeView" role="group" aria-label="视角控制" hidden>
+            <span class="drag-hint">拖动视图</span>
+            <button id="rotateView" aria-pressed="true" title="左键或单指拖动旋转">旋转</button>
+            <button id="panView" aria-pressed="false" title="左键或单指拖动平移，也可直接用右键或双指拖动">平移</button>
+            <button id="centerView" title="恢复初始视角，保留当前展开进度">回正</button>
+          </div>
+          <button id="reset" aria-label="复位" title="还原模型和视角，退出动画">复位</button>
+        </div>
+        <div id="playback" class="row" hidden>
+          <button id="pause">暂停</button>
+          <input id="time" type="range" min="0" max="100" value="0" aria-label="动画进度">
+          <output id="percent">0%</output>
+          <select id="rate" aria-label="播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+        </div>
+      </div>
+    </section>
+    <aside>
+      <div id="process"></div>
+      <section id="guide">
+        <h2>结构观察</h2>
+        <select id="parts" aria-label="选择结构"></select>
+        <p id="note"></p>
+        <p id="tip"></p>
+        <p id="viewHelp" hidden>选「旋转」或「平移」后拖动画面。右键或双指可直接平移，滚轮或双指捏合可缩放。「回正」保留展开进度。</p>
+        <div id="actions"><button id="focus">局部放大</button><button id="isolate">单独查看</button><button id="visibility">隐藏结构</button></div>
+      </section>
+      <section class="settings">
+        <label for="exposure">亮度</label>
+        <input type="range" id="exposure" min="55" max="165" value="110">
+        <output id="brightness">110%</output>
+      </section>
+      <p id="status" role="status"></p>
+      <p id="cacheState"></p>
+      <button hidden id="copyLink">复制本机网址</button>
+      <input hidden id="address" aria-label="本机网址" readonly>
+    </aside>
+  </main>
+  <dialog id="catalog" aria-label="全部模型">
+    <div class="row"><h2>全部模型</h2><button id="dismiss" aria-label="关闭模型馆">关闭</button></div>
+    <div id="tiles"></div>
+  </dialog>
+  <script type="module" src="./specimen.js"></script>
+</body>
+</html>

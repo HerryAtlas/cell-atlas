@@ -11,8 +11,9 @@
   <meta name="theme-color" content="#02070a" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="./models.css" />
+  <link rel="stylesheet" href="./atlas-glass.css" />
 </head>
-<body>
+<body class="atlas-glass">
   <div class="cm-app">
     <header class="cm-top">
       <a class="cm-back" href="./textbook.html">← 返回教材分节</a>
@@ -33,8 +34,9 @@
         <div class="cm-view-corner cm-view-corner--tr"></div>
         <div class="cm-view-corner cm-view-corner--bl"></div>
         <div class="cm-view-corner cm-view-corner--br"></div>
-        <div class="cm-hint">拖动旋转 · 滚轮缩放 · ← → 切换模型 · 跨膜运输可进导学</div>
+        <div class="cm-hint">拖动旋转 · 滚轮缩放 · ← → 切换模型 · 骨架与离心可分步观察</div>
         <div class="cm-controls">
+          <a class="cm-notes-jump" href="#cmNotes">模型说明 ↓</a>
           <label class="cm-exposure" title="模型亮度">
             <span>亮度</span>
             <input id="cmExposure" type="range" min="20" max="70" step="1" value="42" aria-label="模型亮度" />
@@ -46,7 +48,7 @@
         </div>
       </main>
 
-      <aside class="cm-info" aria-live="polite">
+      <aside class="cm-info" id="cmNotes" aria-live="polite">
         <div class="cm-info-eyebrow">MODEL NOTES / 模型说明</div>
         <div class="cm-info-head">
           <span id="cmIndex">01 / 08</span>
@@ -63,6 +65,7 @@
           <em>点击结构 · 机制演示 · 预测实验 · 练习</em>
         </button>
         <div class="cm-links">
+          <a id="cmAssetLink" href="./m.html" title="展开后可以旋转、平移和缩放，点回正保留进度">打开三维标本与拆解动画 →</a>
           <a id="cmBookLink" href="./textbook.html">打开对应教材小节 →</a>
           <a id="cmSceneLink" href="./index.html">看整幕细胞 →</a>
           <a href="./guide.html" target="_blank" rel="noopener">完整使用说明 →</a>

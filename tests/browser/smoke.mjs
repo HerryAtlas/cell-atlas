@@ -48,13 +48,23 @@ export async function runSmoke({ playwright, executablePath, channel,
       await onboarding.screenshot({ path: path.join(outputDir, name + '-onboarding.png') });
       await onboarding.locator('#guideNextThree').click();
       assert.equal(await onboarding.locator('#introStepFour').isVisible(), true);
+      await onboarding.locator('#enterBtn').click();
+      await onboarding.keyboard.press('t');
+      assert.equal(await onboarding.locator('#studyBtn').getAttribute('aria-expanded'), 'true');
+      if (name === 'mobile') await onboarding.keyboard.press('Escape');
+      await onboarding.keyboard.press('b');
+      await onboarding.waitForURL(/textbook\.html/);
+      await onboarding.locator('[data-chapter="1"]').click();
+      await onboarding.locator('#tbModelStrip a').first().click();
+      await onboarding.locator('#modelStage canvas.cm-canvas').waitFor();
+      assert.match(onboarding.url(), /models\.html\?model=/);
       await onboarding.close();
       async function clickPump() {
         if (name === 'mobile') {
           await click('#cmLessonPeek');
           assert.equal(await page.locator('#cmLesson').evaluate((el) => el.classList.contains('is-peeking')), true);
         }
-        const canvas = page.locator('#modelStage canvas');
+        const canvas = page.locator('#modelStage canvas.cm-canvas');
         const box = await canvas.boundingBox();
         assert.ok(box && box.y >= -1 && box.x >= 0, 'Model must be in view');
         // Fixed lesson camera and these two regression viewports: pump body.
@@ -69,7 +79,7 @@ export async function runSmoke({ playwright, executablePath, channel,
         await page.goto(url + '/models.html?model=transport&learn=1');
         await page.locator('#cmLesson').waitFor({ state: 'visible' });
         await page.locator('#cmLoading').waitFor({ state: 'hidden' });
-        assert.equal(await page.locator('#modelStage canvas').evaluate((el) => !!el.getContext('webgl2')), true);
+        assert.equal(await page.locator('#modelStage canvas.cm-canvas').evaluate((el) => !!el.getContext('webgl2')), true);
         await click('#cmLessonHelpToggle');
         assert.equal(await page.locator('#cmLessonHelp').isVisible(), true);
         await assertText(page.locator('#cmLessonHelp'), /ATP = 0%|目标实验/);

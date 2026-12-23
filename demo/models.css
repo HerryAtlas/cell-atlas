@@ -199,3 +199,126 @@ button { cursor: pointer; }
   .cm-info h1 { font-size: 27px; }
   .cm-en { font-size: 8px; letter-spacing: .14em; }
 }
+
+/* The atlas viewer uses the same optical frame as the desktop observation bench. */
+.cm-app { --accent: #9ae8f9; --line: #304957; background: #09141e; }
+.cm-top { background: linear-gradient(90deg,#162d3b,#0a1521 75%); }
+.cm-brand i { border-color: #ffc793; box-shadow: 0 0 8px #e6b48c66; }
+.cm-rail { background: linear-gradient(130deg,#122431,#0b1722 75%); }
+.cm-info { background: linear-gradient(145deg,#122330,#0a151f 72%); }
+.cm-view::after {
+  background: repeating-linear-gradient(90deg,#b0def063 0 1px,transparent 1px 10px) center top 6px / calc(100% - 72px) 3px no-repeat,
+    radial-gradient(ellipse at 50% 48%,transparent 44%,#02091080 100%);
+}
+.cm-view-corner { border-color: #9bd9ea90; }
+.cm-model-btn.is-active { border-left-color: #ffca94; }
+
+/* At desktop-dock widths, reserve the wider column for the model. */
+@media (min-width:901px) and (max-width:1180px) {
+  .cm-shell { grid-template-columns: minmax(0,1fr) minmax(265px,31%); grid-template-rows: auto minmax(0,1fr); }
+  .cm-rail { grid-column: 1 / -1; padding: 7px 14px; border: 0; border-bottom: 1px solid var(--line); }
+  .cm-rail nav { flex-direction: row; gap: 5px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 3px; }
+  .cm-rail-head,.cm-rail-foot,.cm-rail-sep { display: none; }
+  .cm-model-btn { flex: 0 0 150px; padding: 4px 6px; }
+  .cm-info { padding: 20px 16px; }
+  .cm-hint { display: none; }
+}
+
+.cm-notes-jump { display:none; }
+/* The dock provides its own navigation. Give the specimen the full viewing field. */
+@scope (.in-voicedock:has(.cm-app):not(:has(.cm-lesson:not([hidden])))) {
+  :scope, body { overflow-y: auto; scrollbar-color: #294858 #040c13; }
+  .cm-app { position: relative; min-height: 100dvh; height: auto; overflow: visible; background: #020b12; }
+  .cm-top { display: none; }
+  .cm-shell { display: flex; flex-direction: column; }
+  .cm-rail { padding: 12px 16px 0; border: 0; background: #030c13; }
+  .cm-rail-head,.cm-rail-foot,.cm-rail-sep { display: none; }
+  .cm-rail nav { flex-direction: row; gap: 9px; overflow: auto; padding: 2px 1px 7px; scrollbar-width: thin; scrollbar-color: #25495a transparent; }
+  .cm-model-btn {
+    flex: 0 0 clamp(165px,23%,230px); grid-template-columns: 34px minmax(0,1fr);
+    padding: 10px 9px; border: 1px solid #244452; border-radius: 8px 2px;
+    color: #b2cdd6; background: linear-gradient(115deg,#0c222c,#030b11);
+  }
+  .cm-model-btn { grid-template-columns: 50px minmax(0,1fr); align-content: center; }
+  .cm-model-btn > span {
+    width: 50px; height: 38px; align-self: center; opacity: .64; font-size:0;
+    background: url('./model-previews.jpg') var(--preview-x) center / 1400% 100% no-repeat;
+    mix-blend-mode:screen;
+  }
+  .cm-model-btn.is-active { border-color: #70def9; color: #edfaff; box-shadow: inset 0 0 17px #35c8f525,0 0 8px #4bd7ff2b; }
+  .cm-model-btn.is-active > span,.cm-model-btn:hover > span { opacity:1; }
+  .cm-model-btn em { color:#7a9fac; }
+  @media(min-width:700px) {
+    .cm-model-btn b { font-size:14px; }
+    .cm-controls button,.cm-exposure { padding-inline:18px; }
+  }
+  .cm-view { height: max(355px,calc(100dvh - 82px)); min-height: 0; flex: none; border: 0; }
+  .cm-controls { left: auto; right: 16px; bottom: 13px; justify-content: flex-end; }
+  .cm-hint { display: none; }
+  .cm-notes-jump { display:inline-flex; align-items:center; padding:0 8px; color:#a1d2e0; font-size:12px; text-underline-offset:4px; }
+  .cm-controls button,.cm-exposure { border-color: #426c7f; background: linear-gradient(#0c1e2a,#030a12); color:#d7f4ff; min-height:32px; font-size:11px; }
+  .cm-controls [aria-pressed=true] { border-color:#6cdff5; box-shadow: inset 0 0 9px #39b9e929; }
+  .cm-view-corner { border-color: #64d1e8; }
+  .cm-info { overflow: visible; padding: 22px clamp(18px,4vw,55px) 32px; border: 0; border-top: 1px solid #30505d; }
+  @media(max-width:520px) {
+    .cm-rail { padding: 7px 6px 0; }
+    .cm-model-btn { padding: 6px; flex-basis:155px; }
+    .cm-view { height: clamp(345px,65dvh,480px); }
+    .cm-controls { inset-inline: 8px; justify-content: center; }
+  }
+}
+.cm-label.cm-callout { gap: 0; }
+.cm-callout i { display:none; }
+.cm-callout span {
+  border: 1px solid #408198; border-radius: 6px 2px; padding: 5px 9px;
+  background: linear-gradient(115deg,#112d3ce8,#06101bf5 75%); box-shadow: inset 0 1px 6px #5bc9f126;
+}
+.cm-callout b { color: #def8ff; font-weight: 500; font-size: clamp(11px,1.45vw,15px); }
+.cm-callout em { display:none; }
+@media(max-width:520px) { .cm-callout span { padding: 3px 4px; } .cm-callout b { font-size:10px; } }
+
+/* The specimen has its own page in VoiceDock. The shell supplies navigation and notes. */
+.in-voicedock.cell-focus .cm-rail,
+.in-voicedock.cell-focus .cm-info,
+.cell-focus .cm-notes-jump,
+.cell-focus .cm-view-corner { display:none; }
+.in-voicedock.cell-focus .cm-view { height:100dvh; min-height:0; }
+.cell-focus .cm-stage { bottom:46px; }
+.cell-focus .cm-view {
+  background:linear-gradient(156deg,#15303a,#0a1723 47%,#1a283c);
+}
+.cell-focus .cm-view::after {
+  inset:0; border:0;
+  background:radial-gradient(ellipse at 2% 0%,#7bc4d92a,transparent 46%),
+    radial-gradient(ellipse at 100% 85%,#a49bda1c,transparent 46%),
+    linear-gradient(125deg,#c6f8ff0c,transparent 25%);
+  box-shadow:inset 0 1px 0 #c6f9ff2b;
+}
+.cell-focus .cm-controls {
+  inset:auto 0 6px; margin-inline:auto; width:max-content; max-width:calc(100% - 12px);
+  justify-content:center; height:39px; padding:3px 5px; gap:4px;
+  border:1px solid #91c4cd63; border-radius:12px;
+  background:linear-gradient(160deg,#466b76c4,#152b3ad6);
+  box-shadow:inset 0 1px #dcf9ff38,0 3px 12px #020e1599;
+}
+.cell-focus .cm-controls :is(button,.cm-exposure) {
+  border:1px solid transparent; border-radius:7px; padding:0 9px;
+  background:transparent; box-shadow:none; color:#dbeff2; font:12px system-ui,sans-serif;
+}
+.cell-focus .cm-controls button:is(:hover,[aria-pressed=true]) { border-color:#acd8dc77; background:#a8d7dd25; color:#fff; }
+.cell-focus .cm-structure { pointer-events:auto; cursor:pointer; padding:0; background:none; border:0; white-space:nowrap; }
+.cell-focus .cm-structure span {
+  display:block; padding:7px 9px; border:1px solid #8bbcc088; border-radius:8px;
+  background:linear-gradient(145deg,#34505bdc,#12242edb);
+  backdrop-filter:blur(5px); box-shadow:inset 0 1px #c1eff22e,0 2px 8px #03131d77;
+}
+.cell-focus .cm-structure b { color:#e0ecea; font:500 clamp(12px,1.7vw,16px)/1.25 system-ui,sans-serif; }
+.cell-focus .cm-structure[aria-pressed=true] span { background:linear-gradient(145deg,#624d37ee,#30251eeb); border-color:#e6ba84; box-shadow:inset 0 1px #ffe3b85c; }
+.cell-focus .cm-structure[aria-pressed=true] b { color:#ffddb2; }
+.cell-focus .cm-structure:focus-visible { outline:2px solid white; outline-offset:3px; }
+@media(max-width:420px) {
+  .cell-focus .cm-structure span { padding:5px; }
+  .cell-focus .cm-controls { gap:4px; }
+  .cell-focus .cm-controls :is(button,.cm-exposure) { padding:0 5px; }
+  .cell-focus .cm-exposure input { width:38px; }
+}

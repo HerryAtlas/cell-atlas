@@ -1,3 +1,4 @@
+import glassCSS from './atlas-glass.css';
 import { createCellAtlasScene } from './scene.js';
 import { CHAPTERS } from './chapters.js';
 import { TEXTBOOK, TEXTBOOK_SECTION_COUNT, bookChapterForScene } from './textbook.js';
@@ -901,7 +902,7 @@ function UsageManual({ onClose }) {
             <div className="ca-manual-grid">
               <div><b>结构模型</b><p>原核/真核、质膜、跨膜运输、内膜系统、线粒体/叶绿体、细胞骨架、细胞核、核糖体。</p></div>
               <div><b>方法模型</b><p>光学显微、电子显微、差速离心、细胞培养、FRAP、FRET。</p></div>
-              <div><b>操作</b><p>拖动旋转、滚轮缩放、双击重置；关闭模型后回到打开它的章节位置。</p></div>
+              <div><b>操作</b><p>拖动旋转、滚轮缩放、双击重置。结构分解里可切换「旋转」「平移」，也可右键或双指拖动平移。</p></div>
               <div><b>标注</b><p>模型上的标签用于识别结构；导学里的「认识结构」会隐藏标签，先靠形状判断。</p></div>
             </div>
           </section>
@@ -1352,7 +1353,7 @@ function AtlasExperience() {
     >
     <div
       ref={rootRef}
-      className={`ca-root ${ready ? 'is-ready' : ''} ${isExpanded ? 'is-expanded' : ''}`}
+      className={`ca-root atlas-glass ${ready ? 'is-ready' : ''} ${isExpanded ? 'is-expanded' : ''}`}
       style={{ '--ca-accent': current.accent,
         // Electron's native menu/window controls stay above plugin overlays.
         '--ca-host-top': window.location.protocol === 'dsh-app:' ? '40px' : '0px' }}
@@ -1360,7 +1361,7 @@ function AtlasExperience() {
       aria-modal="true"
       aria-label={t('dialog', '细胞图谱 —— 一场穿过活细胞的视觉漫游')}
     >
-      <style>{ATLAS_CSS}</style>
+      <style>{ATLAS_CSS + '\n' + glassCSS}</style>
       <div className="ca-fallback" aria-hidden="true">
         <div className="ca-fallback-cell" />
         <div className="ca-fallback-glow" />
@@ -1815,7 +1816,7 @@ function AtlasExperience() {
                     </div>
                     <div className="ca-guide-block">
                       <span>04</span>
-                      <div><b>观察动作与亮度</b><p>拖动旋转、滚轮缩放、双击重置；模型页右下角有 20–70 的亮度滑杆，主场景也可用 − / = 调亮度。</p></div>
+                      <div><b>观察动作与亮度</b><p>拖动旋转、滚轮缩放、双击重置；模型页右下角有 20–70 的亮度滑杆，主场景也可用 − / = 调亮度。在「结构分解」里点「展开」，选「平移」或「旋转」后拖动。「回正」保留进度。细胞骨架和差速离心可在模型左下角分步观察。单文件模型馆还支持单独查看结构、慢放和保存当前视角。</p></div>
                     </div>
                   </div>
                 </div>

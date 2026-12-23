@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 export async function serve(root) {
+  // Also accept directory URLs converted by fileURLToPath with a trailing separator.
+  root = path.resolve(root);
   const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg' };
   const server = http.createServer(async (req, res) => {
     try {

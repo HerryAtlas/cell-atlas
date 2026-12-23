@@ -6,6 +6,7 @@ import { createFrapLessonUI } from './frap-lesson-ui.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
+const focus = params.get('focus');
 const initialModel = MODEL_SPECS.some((item) => item.id === params.get('model')) ? params.get('model') : MODEL_SPECS[0].id;
 const queryBookParam = params.get('book');
 const queryBook = queryBookParam === null || queryBookParam === '' ? NaN : Number(queryBookParam);
@@ -37,7 +38,7 @@ function setLesson(id) {
 $('cmModelList').innerHTML = MODEL_SPECS.map((spec, index) => `
   ${index === 8 ? '<div class="cm-rail-sep">METHODS / 实验方法</div>' : ''}
   <button type="button" class="cm-model-btn${spec.id === initialModel ? ' is-active' : ''}" data-model="${spec.id}">
-    <span>${String(index + 1).padStart(2, '0')}</span>
+    <span style="--preview-x:${index*100/(MODEL_SPECS.length-1)}%">${String(index + 1).padStart(2, '0')}</span>
     <b>${spec.title}</b>
     <em>${spec.en}</em>
   </button>
@@ -47,12 +48,16 @@ $('cmBatch').textContent = `BATCH 01–02 · ${String(MODEL_SPECS.length).padSta
 $('cmRailFoot').innerHTML = `结构模型 + 实验方法<br />${MODEL_SPECS.length} 个重点模型`;
 
 function renderInfo(spec) {
+  const single = ['prokaryote','eukaryote'].includes(focus) && spec.id === 'prokaryote-eukaryote';
+  document.documentElement.classList.toggle('cell-focus', single);
   const index = MODEL_SPECS.findIndex((item) => item.id === spec.id);
   const book = selectedBook ?? spec.book;
   const chapter = TEXTBOOK[book] || TEXTBOOK[spec.book];
+  $('cmAssetLink').href='./m.html#'+String(index+1).padStart(2,'0');
+  $('cmAssetLink').textContent = ['cytoskeleton','centrifugation'].includes(spec.id) ? '打开分步教学动画 →' : '打开三维标本与拆解动画 →';
   $('cmIndex').textContent = `${String(index + 1).padStart(2, '0')} / ${String(MODEL_SPECS.length).padStart(2, '0')}`;
   $('cmChapter').textContent = `${chapter.no} · ${chapter.title}${activeSection ? ` · ${activeSection}` : ''}`;
-  $('cmTitle').textContent = spec.title;
+  $('cmTitle').textContent = single ? (focus === 'prokaryote' ? '原核细胞' : '真核细胞') : spec.title;
   $('cmEn').textContent = spec.en;
   $('cmSummary').textContent = spec.summary;
   $('cmPoints').innerHTML = spec.points.map((point) => `<li>${point}</li>`).join('');
@@ -94,6 +99,8 @@ modelButtons.forEach((button) => {
 
 try {
   engine = createModelScene($('modelStage'), {
+    focus,
+    onStructure: () => document.dispatchEvent(new Event('structurechange')),
     onReady: () => $('cmLoading').classList.add('is-hidden'),
     onError: (error) => {
       $('cmError').hidden = false;
@@ -105,8 +112,13 @@ try {
   });
   if (initialModel !== MODEL_SPECS[0].id) engine.setModel(initialModel);
   else renderInfo(MODEL_SPECS[0]);
+  if (document.documentElement.classList.contains('cell-focus')) {
+    engine.setAutoRotate(false);
+    $('cmAuto').setAttribute('aria-pressed', 'false');
+  }
   engine.setExposure(Number($('cmExposure').value) / 100);
   if (lesson && params.get('learn') === '1') lesson.open();
+  else if (params.get('dissect') === '1') engine.openDissection();
 } catch (error) {
   $('cmError').hidden = false;
   $('cmErrorText').textContent = String(error && error.message ? error.message : error).slice(0, 500);

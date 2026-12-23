@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright');
 import { serve } from './server.mjs';
 import { MODEL_SPECS } from '../../src/model-catalog.js';
 
@@ -26,10 +27,10 @@ try {
     for (const { id } of specs) {
       await page.goto(url + '/models.html?model=' + id);
       await page.locator('#cmLoading').waitFor({ state: 'hidden' });
-      assert.equal(await page.locator('#modelStage canvas').evaluate(el => !!el.getContext('webgl2')), true);
+      assert.equal(await page.locator('#modelStage canvas.cm-canvas').evaluate(el => !!el.getContext('webgl2')), true);
       if (await page.locator('#cmAuto').getAttribute('aria-pressed') === 'true') await page.locator('#cmAuto').click();
       await page.waitForTimeout(250);
-      const canvas = await page.locator('#modelStage canvas').boundingBox();
+      const canvas = await page.locator('#modelStage canvas.cm-canvas').boundingBox();
       assert.ok(canvas.width >= 320 && canvas.height >= 320);
       await page.screenshot({ path: path.join(output, mode + '-' + id + '.png') });
       // Exercise actual orbit and wheel handlers, then check a second view.

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="dock-key" content="SESSION_TOKEN"><title>Cell Atlas · VoiceDock</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/classroom.css">
+<link rel="icon" href="/docs/icon.svg">
+<link rel="stylesheet" href="/docs/atlas-glass.css">
+</head>
+<body class="atlas-glass">
+<header class="topbar">
+<a class="brand" href="#home" aria-label="Cell Atlas 探索总览"><i aria-hidden="true"></i>CELL<span>ATLAS</span></a>
+<nav aria-label="学习视图"><a href="#home" data-tab="home">探索总览</a><a href="#labs" data-tab="lab">实验台</a><a href="#models" data-tab="models">模型馆</a><a href="#book" data-tab="book">分章教材</a></nav>
+<a class="dock-link" href="#voice">问 Jarvis <span aria-hidden="true">↗</span></a></header>
+<main><div class="workspace">
+<section id="home" aria-label="探索总览">
+<div class="observatory">
+<div class="intro"><small>全景观察　/　真核细胞</small><h1>细胞观测站</h1>
+<p>从细胞膜进入细胞核，观察细胞器在细胞中的位置。</p>
+<a class="primary" href="#scene">进入细胞全景 <b aria-hidden="true">↗</b></a></div>
+<div class="optical-field">
+<div class="lens" role="img" aria-label="带有细胞核和细胞器的真核细胞模型"><i class="optical-ticks"></i><i class="optical-arcs"></i><i class="cell-image"></i></div>
+<div class="optic-links" aria-label="相关结构模型"><a href="#models/nucleus">细胞核 ↗</a><a href="#models/membrane-mosaic">细胞质膜 ↗</a></div>
+</div></div>
+<div id="homeLabs"><div id="labCatalog"><div class="section-title"><h2>互动实验</h2><span id="labCount"></span></div>
+<div class="lessons">
+<a class="lesson mint" href="#frap"><canvas data-art="frap" aria-hidden="true"></canvas><div><small>膜动力学</small><h3>FRAP 荧光漂白恢复</h3><p>改变可移动比例，比较荧光恢复曲线。</p></div><b>↗</b></a>
+<a class="lesson lilac" href="#transport"><canvas data-art="transport" aria-hidden="true"></canvas><div><small>物质运输</small><h3>跨膜运输</h3><p>追踪离子，观察通道与钠钾泵。</p></div><b>↗</b></a>
+<a class="lesson mint" href="#osmosis"><canvas data-art="osmosis" aria-hidden="true"></canvas><div><small>水平衡</small><h3>渗透与细胞体积</h3><p>改变外液浓度，观察细胞膨胀或收缩。</p></div><b>↗</b></a>
+<a class="lesson lilac" href="#fret-lab"><canvas data-art="fret" aria-hidden="true"></canvas><div><small>分子测距</small><h3>FRET 荧光能量转移</h3><p>拉开供体与受体，比较能量转移效率。</p></div><b>↗</b></a>
+<a class="lesson lilac" href="#mitosis"><canvas data-art="mitosis" aria-hidden="true"></canvas><div><small>细胞周期</small><h3>有丝分裂</h3><p>推进分裂阶段，追踪姐妹染色单体。</p></div><b>↗</b></a>
+<a class="lesson mint" href="#microscopy"><canvas data-art="microscopy" aria-hidden="true"></canvas><div><small>光学显微</small><h3>显微镜观察</h3><p>切换物镜，微调焦距，观察洋葱表皮。</p></div><b>↗</b></a>
+<a class="lesson mint" href="#diffusion"><canvas data-art="diffusion" aria-hidden="true"></canvas><div><small>被动运输</small><h3>细胞膜扩散</h3><p>改变浓度差和膜通透性，比较净通量。</p></div><b>↗</b></a>
+</div></div></div>
+<div class="section-title"><h2>结构模型</h2><a href="#models">查看全部 14 个模型　→</a></div>
+<div class="specimens">
+<a href="#models/mito-chloro"><canvas data-art="mito" aria-hidden="true"></canvas><span>线粒体与叶绿体</span><b>↗</b></a>
+<a href="#models/nucleus"><canvas data-art="nucleus" aria-hidden="true"></canvas><span>细胞核</span><b>↗</b></a>
+<a href="#models/cytoskeleton"><canvas data-art="fibres" aria-hidden="true"></canvas><span>细胞骨架</span><b>↗</b></a>
+</div>
+<a class="reader" href="#book"><div><small>教材分节</small><h3>细胞生物学</h3></div><span>16 章 · 44 节　 →</span></a>
+<section aria-labelledby="biologyTitle"><div class="section-title"><h2 id="biologyTitle">问 Jarvis 学生物</h2></div>
+<div id="biologyExamples" class="biology-questions">
+<button type="button">磷脂为什么能形成双层？</button><button type="button">钠钾泵为什么需要 ATP？</button>
+<button type="button">有丝分裂后期，姐妹染色单体去了哪里？</button><button type="button">酶为什么能降低活化能？</button>
+<button type="button">为什么滞后链会形成冈崎片段？</button><button type="button">膝跳反射中，轻叩髌腱为什么会让小腿向前踢？</button>
+</div></section>
+</section>
+<section id="labHub" hidden><a href="#home" class="back">←　探索总览</a><div class="lab-heading"><h1>实验台</h1><span id="hubCount"></span></div><div id="hubLabs"></div></section>
+<section id="measurement" hidden>
+<a href="#labs" class="back">←　实验台</a>
+<header class="measure-title"><small id="measureField"></small><h1 id="measureTitle"></h1><p id="measureTask"></p></header>
+<div class="scope"><div class="panel-head"><h2 id="measureAxis"></h2><span id="measureLegend">● 当前　◇ 对照</span></div>
+<div id="measureViews"><figure id="previousDiffusion" hidden><figcaption>调整前 <span></span></figcaption><canvas role="img"></canvas></figure><figure><figcaption id="currentDiffusion" hidden>当前 <span></span></figcaption><canvas id="measurePlot" role="img"></canvas></figure></div>
+<div class="measure-controls"><label for="measureInput" id="measureLabel"></label><input type="range" id="measureInput"><output id="measureValue" for="measureInput"></output><span id="phaseSteps" hidden><button type="button" id="phaseBack">上一期</button> <button type="button" id="phaseNext">下一期</button></span></div>
+<div class="measure-controls" id="measureAux" hidden><label for="measureExtra" id="measureExtraLabel"></label><input type="range" id="measureExtra"><output id="measureExtraValue" for="measureExtra"></output></div>
+<div class="measure-results"><div><small>当前结果</small><strong id="measureResult"></strong></div><div><small>对照记录</small><span id="measureReference"></span></div><button type="button" id="measurePin">将当前值设为对照</button></div></div>
+<p class="measure-note" id="measureNote"></p>
+<div id="osmoticGraph" class="scope" hidden><div class="panel-head"><h2>平衡体积 / 初始体积</h2><span>● 当前　◇ 对照</span></div><canvas id="osmoticCurve" role="img" aria-label="外液渗透浓度与相对平衡体积的关系曲线"></canvas></div></section>
+<section id="bench" hidden>
+<a href="#labs" class="back">←　实验台</a>
+<div class="hero"><canvas id="membrane" aria-hidden="true"></canvas><div class="hero-copy"><h1><em>FRAP</em>荧光漂白恢复</h1><p>固定交换速度，改变可移动比例，观察恢复平台。</p><a class="lesson-link" href="#frap-guide">实验导学 →</a></div></div>
+<section class="scope"><div class="panel-head"><h2>荧光恢复曲线</h2><span>t = 0 — 30</span></div>
+<form id="experiment"><label>可移动比例 <span><input id="fraction" type="number" step="10" min="0" max="100" value="40" required>%</span></label><label>交换速度 <span><input id="rate" type="number" step="25" min="25" max="200" value="100" required>%</span></label><button>运行新实验</button></form>
+<div id="frapModes" class="frap-modes" role="group" aria-label="曲线纵轴"><button type="button" data-frap-mode="intensity" aria-pressed="true">荧光强度</button><button type="button" data-frap-mode="recovery" aria-pressed="false">自身恢复百分比</button></div>
+<canvas id="plot" role="img" aria-label="漂白后的归一化荧光强度与相对时间"></canvas>
+<p id="frapPlotNote" class="frap-plot-note"></p>
+<div id="curves" aria-label="选择曲线"></div>
+<table id="frapReadings" aria-label="前后曲线读数"><thead><tr><th scope="col">曲线</th><th scope="col">长期平台</th><th scope="col">观察末端<br>t = 30</th><th scope="col">半恢复时间<br>相对单位</th></tr></thead><tbody>
+<tr id="prevCurveRow" hidden><th scope="row">上次 · <span id="prevCurveName"></span></th><td id="prevPlateau"></td><td id="prevEnd"></td><td id="prevHalf"></td></tr>
+<tr><th scope="row">当前 · <span id="currentCurveName"></span></th><td id="plateau">—</td><td id="endValue">—</td><td id="half">—</td></tr></tbody></table></section>
+</section>
+<section id="courseView" hidden><div class="course-bar"><a href="#home" class="back">←　探索总览</a><span id="courseLabel"></span><span id="cellModelLinks" hidden><a href="#models/prokaryote">单看原核细胞</a>　<a href="#models/eukaryote">单看真核细胞</a></span></div>
+<header id="cellModelHeading" hidden><div><small></small><h1></h1></div><a href="#models/prokaryote-eukaryote"></a></header>
+<iframe id="course" title="Cell Atlas 学习内容" allowfullscreen></iframe></section>
+<section id="slides" aria-label="课堂课件" hidden>
+<div class="course-bar"><a href="#home" class="back" id="classBack">←　探索总览</a></div>
+<nav id="slideChapters" aria-label="课件章节"></nav>
+<div id="slideReader" hidden>
+<div class="class-tools"><select id="chapterPick" aria-label="选择章节"></select><select id="unitPick" aria-label="选择学习主题"></select></div>
+<article class="class-article">
+<div class="class-hero"><div><p id="classChapter"></p><h1 id="slideHeading"></h1><p id="classLead"></p></div><canvas id="classMark" aria-hidden="true"></canvas></div>
+<figure id="pumpPlate" hidden><figcaption>钠钾泵的一个运输循环</figcaption><canvas id="pumpCanvas" data-classroom-art="pump" role="img" aria-label="膜上的钠钾泵每水解一个 ATP，向胞外运出三个钠离子，向胞内运入两个钾离子。"></canvas>
+<dl class="pump-key"><div><dt>Na⁺ 向外</dt><dd>3 <small>个</small></dd></div><div><dt>K⁺ 向内</dt><dd>2 <small>个</small></dd></div><div><dt>ATP 水解</dt><dd>1 <small>个</small></dd></div></dl></figure>
+<figure id="classFigure" hidden><img id="classPhoto" alt=""><figcaption id="photoLabel"></figcaption></figure>
+<p id="classNote"></p><a id="classLab" hidden></a>
+<nav id="unitContents" aria-label="本章主题" hidden></nav>
+<details id="classText" hidden><summary>本页课件文字</summary><div id="classExtract"></div></details>
+<footer class="class-ref"><span id="unitRange"></span><a id="classSource" target="_blank" rel="noopener">核对来源</a></footer></article>
+<form id="slideJump"><button type="button" id="slidePrev">← 上一主题</button><label>PDF <input id="slideNumber" type="number" min="1" required aria-label="课件页码"></label><span id="slideCount"></span><button>定位</button><button type="button" id="slideNext">下一主题 →</button></form>
+</div></section>
+<section id="biologyNote" class="biology-note" hidden><h2>观察与解释</h2><p id="biologyLead"></p>
+<button type="button" id="biologyQuestion"></button></section>
+</div>
+<aside id="voice" tabindex="-1"><div class="dock-title"><div><small>VoiceDock</small><h2>Jarvis</h2></div><span>语音助教</span></div>
+<div class="portrait"><canvas id="avatar" aria-label="Jarvis 悬浮光丝核心" role="img"></canvas><p id="status" role="status">待命 · 可以文字提问</p></div>
+<section id="structureGuide" aria-live="polite" hidden><small>点选模型标注，查看结构</small><h3></h3><p></p></section>
+<p id="selection"></p><p class="voice-example"><small>试着说「带我看线粒体」，接着问「它的内膜为什么会折叠？」也可以说「那另一个呢」，切到叶绿体。</small></p>
+<figure id="dockSpecimen" hidden><canvas role="img"></canvas><figcaption><button type="button" aria-label="回看上一期">‹</button><span></span><button type="button" aria-label="观察下一期">›</button></figcaption></figure>
+<figure id="dockFrap" hidden><canvas id="dockFrapPlot" role="img"></canvas><figcaption class="frap-plot-note"></figcaption></figure>
+<div id="thread" role="log"></div>
+<form id="ask">
+  <small id="questionHint" aria-live="polite">回车发送 · Shift + 回车换行</small>
+  <textarea id="question" rows="1" autocomplete="off" aria-label="文字提问" aria-describedby="questionHint" placeholder="向 Jarvis 提问…" required maxlength="1500"></textarea>
+  <button type="submit" disabled>发送</button>
+</form>
+<div id="consent"><p>允许以后打开应用时自动监听？语音在本机转写。提问、近期对话和当前学习内容会发送到 Jarvis 使用的 DeepSeek 服务。</p><button id="allow" disabled>允许自动监听</button></div>
+<button id="mute" hidden>关闭麦克风</button>
+<footer class="avatar-credit"><a href="https://vibefather.ai/t/particle-morph-3d-landing-page" target="_blank" rel="noopener noreferrer">Template by VibeFather</a></footer>
+</aside></main><script type="module" src="/dock.js"></script></body></html>

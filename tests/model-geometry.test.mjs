@@ -3,6 +3,47 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { MODEL_SPECS } from '../src/model-catalog.js';
 import { buildModelSpecimen } from '../src/models-scene.js';
+import { fractionGroups, teachingProcesses, stageAt } from '../src/specimen-stages.js';
+
+test('paired tubulins dock at the plus end before peeling away in reverse order', () => {
+  const model = buildModelSpecimen('cytoskeleton');
+  const seed = model.getObjectByName('alpha-tubulin');
+  const fixed = seed.instanceMatrix.array.slice();
+  const positions = time => {
+    model.userData.update(time);
+    return [0,7].map(row => model.getObjectByName('plus-end-dimer-0-'+row).position.clone());
+  };
+  const start = positions(0), end = positions(7);
+  assert.ok(positions(2)[0].distanceTo(end[0]) < .001);
+  assert.ok(start[1].distanceTo(end[1]) > .5);
+  assert.ok(positions(10)[0].distanceTo(end[0]) < .001);
+  assert.ok(positions(10)[1].distanceTo(end[1]) > .5);
+  assert.ok(positions(15)[0].distanceTo(end[0]) > .5);
+  assert.deepEqual(seed.instanceMatrix.array,fixed);
+});
+
+test('fractionation carries only the remaining sample and keeps every previous pellet', () => {
+  const model = buildModelSpecimen('centrifugation');
+  const process = teachingProcesses.centrifugation;
+  for(let round=0;round<4;round++){
+    const t = round*6 + 3;
+    model.userData.update(t);
+    const stage = stageAt(process,t);
+    assert.equal(stage.rows[1][1],fractionGroups[round].name);
+    assert.equal(stage.rows[2][1],fractionGroups.slice(round+1).map(g=>g.name).join('；'));
+    const particles = fractionGroups.map((_,i)=>model.getObjectByName('fraction-'+i+'-particle-0'));
+    const settled = particles.map(n=>n.position.clone());
+    for(const [i,p] of settled.entries()){
+      assert.ok(Math.abs(p.x-(-2.4+1.6*Math.min(i,round))) < .25);
+      assert.ok(i<=round ? p.y<1.65 : p.y>1.9);
+    }
+    model.userData.update(round*6+5.99);
+    particles.forEach((n,i)=>{
+      if(i<=round || round===3) assert.ok(n.position.distanceTo(settled[i])<.001);
+      else assert.ok(n.position.x-settled[i].x>1.59);
+    });
+  }
+});
 
 for (const { id } of MODEL_SPECS) {
   test(id + ': finite geometry, animation and bounded rendering cost', () => {
@@ -74,6 +115,28 @@ test('centrifuge tube bottom stays farther from rotor axis than tube mouth', () 
   }
 });
 
+test('the focused prokaryote uses a centered specimen with four teachable structure anchors', () => {
+  const specimen = buildModelSpecimen('prokaryote-eukaryote', 'prokaryote');
+  assert.equal(specimen.children.length, 1);
+  assert.equal(specimen.children[0].position.length(), 0);
+  const labels = specimen.userData.labels;
+  assert.deepEqual(labels.map(label => label.text), ['拟核 DNA', '鞭毛', '细胞壁与荚膜', '70S 核糖体']);
+  assert.ok(labels.every(label => label.explanation && label.position.length() > 0));
+});
+
+test('the focused eukaryote has three labeled, selectable organelles at their model anchors', () => {
+  const model = buildModelSpecimen('prokaryote-eukaryote', 'eukaryote');
+  assert.equal(model.children.length, 1);
+  assert.deepEqual(model.children[0].position.toArray(), [0, 0, 0]);
+  assert.deepEqual(model.userData.labels.map(item => item.text), ['细胞核', '线粒体', '内膜系统']);
+  for (const item of model.userData.labels) {
+    const organelle = model.getObjectByName(item.text);
+    assert.equal(organelle.userData.pick.structure, item.text);
+    assert.ok(new THREE.Box3().setFromObject(organelle).containsPoint(item.position));
+    assert.ok(item.explanation);
+  }
+});
+
 test('whole-cell comparison and flagellum fit the default desktop and mobile views', () => {
   const model = buildModelSpecimen('prokaryote-eukaryote');
   model.rotation.y = 0.15;
@@ -95,5 +158,164 @@ test('whole-cell comparison and flagellum fit the default desktop and mobile vie
           'default framing crops specimen at ' + screen.toArray());
       }
     });
+  }
+});
+
+
+test('mosaic dissection separates matched leaflets and keeps both tails on each lipid', () => {
+  const specimen = buildModelSpecimen('membrane-mosaic');
+  const membrane = specimen.getObjectByName('phospholipid-bilayer');
+  const [outer, inner] = membrane.children;
+  assert.ok(outer.userData.explodeY > 0 && inner.userData.explodeY < 0);
+  assert.equal(outer.getObjectByName('polar-heads').count, inner.getObjectByName('polar-heads').count);
+  for (const [layer, sign] of [[outer,1],[inner,-1]]) {
+    const heads=layer.getObjectByName('polar-heads');
+    assert.equal(heads.count*2, membrane.userData.lipidCount);
+    for (const name of ['saturated-tails','kinked-tails']) {
+      const tails=layer.getObjectByName(name);
+      assert.equal(tails.count, heads.count);
+      const transform=new THREE.Matrix4();
+      for (let i=0;i<tails.count;i++) {
+        tails.getMatrixAt(i,transform);
+        const points=tails.geometry.attributes.position;
+        for(let v=0;v<points.count;v++){
+          const y=sign*new THREE.Vector3().fromBufferAttribute(points,v).applyMatrix4(transform).y;
+          assert.ok(y>=0 && y<membrane.userData.leafletHalfThickness);
+        }
+      }
+    }
+  }
+  const sugars=specimen.children.find(child=>child.userData.dissection?.title==='糖链');
+  assert.equal(sugars.children.filter(chain=>chain.userData.anchoredToProtein).length,3);
+  assert.equal(sugars.children.filter(chain=>!chain.userData.anchoredToProtein).length,2);
+  for(const chain of sugars.children) {
+    assert.equal(chain.userData.explodeY,chain.userData.anchoredToProtein ? undefined : outer.userData.explodeY);
+  }
+});
+
+
+test('specimen separation starts in place, staggers motion and preserves individual dimensions', async () => {
+  const {createSeparation} = await import('../src/model-dissection.js');
+  for(const [id,species] of [['membrane-mosaic',null],['prokaryote-eukaryote','真核细胞'],['prokaryote-eukaryote','原核细胞']]){
+    const original=buildModelSpecimen(id);
+    const subject=original.children.find(n=>n.userData.specimen===species)||original;
+    const titles=[];
+    subject.traverse(n=>{if(n.userData.dissection)titles.push(n.userData.dissection.title);});
+    const animation=createSeparation(original,species,titles);
+    function snapshot(root){
+      root.updateMatrixWorld(true);
+      const all=[];
+      root.traverse(n=>all.push(n.matrixWorld.elements.slice()));
+      return all;
+    }
+    const assembled=snapshot(original);
+    animation.seek(0);assert.deepEqual(snapshot(animation.model),assembled);
+    animation.seek(.28);const halfway=snapshot(animation.model);
+    animation.seek(1);const end=snapshot(animation.model);
+    assert.notDeepEqual(halfway,assembled);assert.notDeepEqual(end,halfway);
+    end.forEach((m,i)=>assert.deepEqual(m.slice(0,12),assembled[i].slice(0,12)));
+    animation.seek(0);assert.deepEqual(snapshot(animation.model),assembled);
+  }
+});
+
+test('membrane cutaways show an open channel along the pore axis', () => {
+  for(const id of ['membrane-mosaic','transport']){
+    const model=buildModelSpecimen(id);
+    model.updateMatrixWorld(true);
+    const pores=[];
+    model.traverse(node=>{ if(node.name==='channel-lumen') pores.push(node); });
+    assert.equal(pores.length,id==='transport'?1:5);
+    const sectioned=pores.filter(pore=>pore.getObjectByName('pore-subunit-4')===undefined);
+    assert.equal(sectioned.length,1);
+    for(const pore of pores){
+      const center=pore.getWorldPosition(new THREE.Vector3());
+      const ray=new THREE.Raycaster(center.clone().add(new THREE.Vector3(0,1.6,0)),new THREE.Vector3(0,-1,0));
+      assert.equal(ray.intersectObject(pore,true).length,0,'the pore must not be capped');
+      assert.equal(ray.intersectObject(model.getObjectByName('phospholipid-bilayer'),true).length,0);
+    }
+  }
+});
+
+test('only channel tracers cross the slab and the front cut leaves them visible',()=>{
+  const model=buildModelSpecimen('transport');
+  const lipids=model.getObjectByName('phospholipid-bilayer');
+  model.updateMatrixWorld(true);
+  const half=lipids.userData.leafletHalfThickness;
+  const axis=model.getObjectByName('channel-lumen').position;
+  const view=new THREE.Raycaster(new THREE.Vector3(axis.x,0,3),new THREE.Vector3(0,0,-1),0,3);
+  assert.equal(view.intersectObject(lipids,true).length,0);
+  const crossed=new Set();
+  for(let i=0;i<=80;i++){
+    model.userData.update(i/10);
+    for(const particle of model.children){
+      const p=particle.position;
+      if(particle.name.startsWith('solvent-ion-')) assert.ok(Math.abs(p.y)>half+.1);
+      if(particle.name.startsWith('permeating-ion-') && Math.abs(p.y)<half){
+        assert.ok(Math.hypot(p.x-axis.x,p.z-axis.z)<.025);
+        crossed.add(particle.name);
+      }
+    }
+  }
+  assert.equal(crossed.size,4);
+});
+
+test('single lipid detail preserves the selected head and chain pigments',async()=>{
+  const {partDetail}=await import('../src/model-dissection.js');
+  const root=buildModelSpecimen('membrane-mosaic');
+  const lipid=root.getObjectByName('phospholipid-bilayer');
+  const detail=partDetail(lipid.parent,root);
+  const samples=[];
+  detail.traverse(mesh=>{if(mesh.isInstancedMesh) samples.push(mesh);});
+  assert.equal(samples.length,3);
+  for(const [i,sample] of samples.entries()){
+    const original=lipid.children[0].children[i];
+    assert.equal(sample.count,1);
+    const color=new THREE.Color();
+    sample.getColorAt(0,color);
+    assert.ok(color.b>color.r);
+    const before=new THREE.Color();
+    original.getColorAt(0,before);
+    assert.ok(color.equals(before));
+    const matrix=new THREE.Matrix4(),reference=new THREE.Matrix4();
+    sample.getMatrixAt(0,matrix); original.getMatrixAt(0,reference);
+    assert.ok(matrix.equals(reference));
+  }
+});
+
+test('FRET distance, signals and brightness use a single efficiency',()=>{
+  const model=buildModelSpecimen('fret');
+  const donor=model.getObjectByName('fret-donor'), acceptor=model.getObjectByName('fret-acceptor');
+  const scale=model.getObjectByName('fret-distance').scale;
+  const left=model.getObjectByName('fret-donor-bar'), right=model.getObjectByName('fret-acceptor-bar');
+  for(const t of [0,2,4,6,8,2]){
+    model.userData.update(t);
+    const distance=acceptor.parent.position.distanceTo(donor.parent.position);
+    const e=1/(1+(distance/.84)**6);
+    assert.ok(Math.abs(scale.x*.84-distance)<1e-8);
+    assert.ok(Math.abs(e-right.scale.y)<1e-8);
+    assert.ok(Math.abs(1-left.scale.y-right.scale.y)<1e-8);
+    if(Math.abs(e-.5)>.01) assert.equal(acceptor.material.emissiveIntensity>donor.material.emissiveIntensity,e>.5);
+  }
+});
+
+test('microscopic relief stays on the three cut surfaces without intercepting selection', () => {
+  const model = buildModelSpecimen('prokaryote-eukaryote');
+  const skins = model.getObjectsByProperty('name', 'hydrated-surface-grain');
+  assert.equal(skins.length, 3);
+  model.updateMatrixWorld(true);
+  for (const skin of skins) {
+    assert.ok(skin.isInstancedMesh && skin.count > 0);
+    assert.ok(skin.instanceMatrix.array.every(Number.isFinite));
+    const surface = skin.parent.children.find(m => m.isMesh && !m.isInstancedMesh);
+    for (const i of [0, Math.floor(skin.count / 2), skin.count - 1]) {
+      const matrix = new THREE.Matrix4();
+      skin.getMatrixAt(i, matrix);
+      matrix.premultiply(skin.matrixWorld);
+      const center = new THREE.Vector3().setFromMatrixPosition(matrix);
+      const normal = new THREE.Vector3(0,0,1).transformDirection(matrix);
+      const ray = new THREE.Raycaster(center.clone().addScaledVector(normal,.02), normal.negate(),0,.04);
+      assert.ok(ray.intersectObject(surface,false).some(hit => hit.point.distanceTo(center) < .0001));
+      assert.equal(ray.intersectObject(skin,false).length, 0);
+    }
   }
 });

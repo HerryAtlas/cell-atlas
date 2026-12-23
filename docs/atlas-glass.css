@@ -1,0 +1,164 @@
+/* Shared by the VoiceDock shell, standalone course documents and the plugin dialog. */
+@media screen {
+  .atlas-glass {
+    --glass-line: rgba(168,220,228,.3);
+    --glass-rim: inset 0 1px rgba(223,252,255,.34), inset 1px 0 rgba(191,241,243,.09);
+    --glass-panel: linear-gradient(142deg,#78bbc02e,#24475459 32%,#0b1d31b0 72%,#516c823d);
+    --glass-deep: linear-gradient(145deg,#23424bf2,#102431ed 55%,#172435f2);
+    --glass-tile: linear-gradient(146deg,#92c8cd24,#142e3b65 52%,#0c1d2c99);
+    --glass-ground: radial-gradient(ellipse at 2% 9%,#27535e,transparent 44%),
+      radial-gradient(ellipse at 98% 58%,#383c63,transparent 42%),
+      linear-gradient(124deg,#101d29 17%,#193c46 48%,#101b2b 73%);
+  }
+  body.atlas-glass, .atlas-glass .cm-app { background:var(--glass-ground) fixed; }
+
+  /* Frost the surrounding surfaces. The specimen, figures and plotted data stay sharp. */
+  .atlas-glass :is(.topbar,.tb-top,.cm-top,.gd-top) {
+    background:linear-gradient(110deg,#1e4853de,#0c1d30ed);
+    border-color:var(--glass-line); box-shadow:inset 0 1px #d9ffff24;
+    backdrop-filter:blur(16px);
+  }
+  .atlas-glass :is(#courseView,#voice,#slides,.observatory,.reader,.biology-note),
+  .atlas-glass #bench .scope, .atlas-glass .workspace #measurement .scope {
+    background:var(--glass-panel); border:1px solid var(--glass-line); border-radius:18px;
+    box-shadow:var(--glass-rim),0 14px 36px -20px #020911d9;
+  }
+  .atlas-glass :is(.topbar,#voice,.observatory) { backdrop-filter:blur(16px); }
+  .atlas-glass .observatory::before { opacity:.34; }
+  .atlas-glass #voice .portrait {
+    overflow:hidden; border:1px solid var(--glass-line); border-radius:13px;
+    background:linear-gradient(160deg,#223e4d,#0b1427 76%); box-shadow:var(--glass-rim);
+  }
+  .atlas-glass .portrait canvas { mix-blend-mode:screen; }
+  .atlas-glass #voice textarea {
+    border:1px solid #78949e; border-radius:8px; background:#0c2030bd; box-shadow:inset 0 1px 4px #04131e69;
+  }
+  .atlas-glass #voice textarea::placeholder { color:#abc2cb; }
+  .atlas-glass #labCatalog .lessons {
+    background:var(--glass-panel); border:1px solid var(--glass-line); border-radius:16px;
+    box-shadow:var(--glass-rim); padding:0 clamp(8px,1.4vw,20px);
+  }
+  .atlas-glass #labCatalog .lesson { border-bottom-color:#bedde523; }
+  .atlas-glass #labCatalog .lesson:is(:hover,:focus-visible) { background:#94d8dd17; }
+  .atlas-glass :is(.specimens a,.class-card,.biology-questions button,.tb-check,.gd-card,.gd-rule,.gd-step) {
+    border-color:var(--glass-line); border-radius:10px; background:var(--glass-tile); box-shadow:inset 0 1px #daffff21;
+  }
+  .atlas-glass :is(.specimens a,.class-card,.biology-questions button,.reader):is(:hover,:focus-visible) {
+    border-color:#a6dadb; background-color:#365861;
+  }
+  .atlas-glass :is(.course-bar,.measure-title,.class-hero), .atlas-glass #slides .course-bar { background:transparent; }
+  .atlas-glass #bench .hero { background:var(--glass-panel); border:1px solid var(--glass-line); border-radius:14px; }
+  .atlas-glass #bench .hero-copy { background:linear-gradient(90deg,#142c36e6,transparent); }
+  .atlas-glass #bench #experiment, .atlas-glass :is(.measure-controls,.measure-results,.class-tools) {
+    background:#0d223075; border-color:var(--glass-line);
+  }
+  .atlas-glass :is(#measurePlot,#plot,#osmoticCurve) { background:#0b1923; }
+  .atlas-glass #slides { --rule:var(--glass-line); --dim:#b9cdd4; }
+  .atlas-glass .class-article { background:#091a2659; }
+
+  /* Reader, gallery and guided lessons, including their iframe presentations. */
+  .atlas-glass :is(.tb-side,.cm-rail,.cm-info,.study-panel,.cm-lesson,.ca-study-panel,.ca-book-panel) {
+    background:var(--glass-deep); border-color:var(--glass-line); box-shadow:var(--glass-rim);
+  }
+  .atlas-glass :is(.cm-lesson,.study-panel,.ca-study-panel,.ca-book-panel) { backdrop-filter:blur(14px); }
+  .atlas-glass .tb-main { background:#08182482; }
+  .atlas-glass .tb-chapter { border-top-color:#aad7dc; }
+  .atlas-glass :is(.cm-model-btn,.cm-lesson-help,.cm-lesson-foot,.gd-callout,.gd-controls) {
+    background:var(--glass-tile); border-color:var(--glass-line);
+  }
+  .atlas-glass .cm-model-btn:is(:hover,.is-active), .atlas-glass .tb-navitem.is-active {
+    background:linear-gradient(120deg,#365e69,#1d3645); border-color:#9bc8cd; color:#efffff;
+  }
+  .atlas-glass .cm-callout:not(.cm-structure) span, .atlas-glass .ca-model-stage .cm-label span {
+    background:var(--glass-deep); border:1px solid var(--glass-line); border-radius:7px;
+    box-shadow:var(--glass-rim);
+  }
+  .atlas-glass :is(.gd-hero,.gd-section) { border-color:var(--glass-line); }
+  .atlas-glass .gd-hero {
+    background:var(--glass-panel); border:1px solid var(--glass-line); border-radius:16px;
+    box-shadow:var(--glass-rim); padding:clamp(18px,3vw,46px);
+  }
+  .atlas-glass :is(.intro-inner,.ca-intro-inner) {
+    background:var(--glass-deep); border:1px solid var(--glass-line); border-radius:16px;
+    box-shadow:var(--glass-rim); padding:clamp(10px,2vw,24px);
+  }
+  .atlas-glass :is(.hud-foot,.ca-controls,.ca-model-head,.ca-model-caption) {
+    background:var(--glass-deep); border-color:var(--glass-line); box-shadow:var(--glass-rim);
+  }
+  .atlas-glass .hud-foot { padding-inline:12px; border-radius:10px; }
+  .atlas-glass .ca-model-panel { border-color:var(--glass-line); }
+}
+
+/* Specimen examination plate, shared by the standalone and embedded galleries. */
+.cm-dissect-open, .ca-dissection button {
+  font: inherit; cursor: pointer; border: 1px solid #32505f; color: #d3e3eb; background: #0a1b26; border-radius: 7px;
+}
+.cm-dissect-open { position:absolute; top:18px; right:18px; z-index:25; padding:8px 14px; font:600 13px/1.3 system-ui,sans-serif; box-shadow:0 3px 12px #0006; }
+.cm-dissect-open[hidden] { display:none; }
+.ca-dissection { box-sizing:border-box; width:min(1200px,96vw); max-width:100vw; max-height:95dvh; padding:0; margin:auto; overflow:auto; border:1px solid #456171; border-radius:15px; color:#e4eff4; background:radial-gradient(ellipse at 42% 40%,#172e40,transparent 68%),#07151f; box-shadow:0 20px 120px #000b; font:14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif; color-scheme:dark; }
+.ca-dissection::backdrop { background:#020911d9; backdrop-filter:blur(8px); }
+.ca-dissection *, .ca-dissection *::before { box-sizing:border-box; }
+.cad-sheet { padding:clamp(14px,2.5vw,34px); }
+.ca-dissection .cad-head { position:static; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 0 20px; margin:0; background:none; border:0; }
+.cad-head small { font:500 11px/1.5 system-ui,sans-serif; letter-spacing:.14em; color:#87bdc9; }
+.ca-dissection h2,.ca-dissection h3,.ca-dissection p { margin:0; color:inherit; }
+.cad-head h2 { font-size:clamp(20px,3vw,36px); line-height:1.25; padding-top:5px; letter-spacing:.015em; }
+.ca-dissection .cad-close { font-size:12px; padding:7px 12px; white-space:nowrap; }
+.cad-body { display:grid; grid-template-columns:minmax(0,1.85fr) minmax(215px,1fr); gap:16px; }
+.cad-main,.cad-rail { min-width:0; border:1px solid #2f4b59; border-radius:12px; background:#04121bd9; overflow:hidden; }
+.cad-main { display:flex; flex-direction:column; }
+.cad-toolbar,.cad-motion,.cad-modes,.cad-angles,.cad-subjects { display:flex; align-items:center; flex-wrap:wrap; gap:4px; }
+.cad-toolbar { justify-content:space-between; gap:8px; padding:14px 16px 0; }
+.ca-dissection button { padding:5px 12px; }
+.cad-motion button { padding:6px 10px; font-size:13px; }
+.ca-dissection button:hover,.cm-dissect-open:hover { border-color:#75aebb; }
+.ca-dissection button:focus-visible,.cm-dissect-open:focus-visible { outline:2px solid #9ee4ed; outline-offset:2px; }
+.ca-dissection button[aria-pressed=true] { background:#173342; color:#d0f5ff; border-color:#71a5b5; }
+.cad-stage { position:relative; min-height:180px; height:clamp(210px,48vh,480px); flex:1; isolation:isolate; cursor:grab; touch-action:none; overflow:hidden; background:radial-gradient(ellipse at 50% 66%,#263a4b88,transparent 64%); }
+.cad-stage:active { cursor:grabbing; }
+.cad-stage.cad-panning { cursor:move; }
+.cad-stage canvas { position:absolute; inset:0; display:block; width:100%; height:100%; }
+.cad-floor { position:absolute; left:14%; right:14%; bottom:3%; height:7%; border-radius:50%; background:radial-gradient(ellipse,#8ca0be24,#59738326 48%,#101d29 75%); border-top:1px solid #9aafc74d; box-shadow:0 6px 6px #0006; }
+.cad-controls { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 15px; }
+.cad-controls>span { color:#9bb1bc; font-size:12px; }
+.cad-angles button,.cad-subjects button { font-size:12px; padding:4px 9px; }
+.cad-caption { min-height:91px; padding:14px 18px; border-top:1px solid #29434f; background:#0c1d28; }
+.cad-caption h3,.cad-rail-head h3 { font-size:17px; }
+.cad-caption p { margin-top:4px; color:#b8cbd4; line-height:1.6; }
+.cad-rail { display:flex; flex-direction:column; padding:15px; }
+.cad-rail-head { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; padding:0 0 10px; border-bottom:1px solid #28414d; }
+.cad-parts { display:grid; flex:1; grid-auto-rows:minmax(48px,1fr); }
+.ca-dissection .cad-parts button { display:grid; grid-template-columns:41% 1fr; align-items:center; position:relative; gap:10px; text-align:left; padding:0 6px; background:transparent; border:1px solid transparent; border-bottom-color:#1b333e; color:#dce7ee; }
+.ca-dissection .cad-parts button[aria-pressed=true],.ca-dissection .cad-parts button:hover { background:#142a36; border-color:#3f6878; }
+.cad-parts img { display:block; width:100%; height:clamp(40px,7.6vh,77px); object-fit:contain; }
+@media(max-width:700px) {
+  .cad-body { grid-template-columns:minmax(0,1.45fr) minmax(140px,1fr); gap:7px; }
+  .cad-sheet { padding:10px; } .cad-rail { padding:8px; }
+  .cad-stage { min-height:200px; } .cad-controls { flex-wrap:wrap; }
+}
+@media(max-width:490px) {
+  .ca-dissection { width:98vw; max-height:97dvh; }
+  .ca-dissection .cad-head { padding-bottom:10px; }
+  .cad-body { display:block; }
+  .cad-stage { height:31vh; flex:auto; min-height:155px; }
+  .cad-rail { margin-top:8px; }
+  .cad-parts { grid-template-columns:1fr 1fr; }
+  .cad-caption { min-height:0; padding:9px 12px; }
+  .cad-toolbar { padding:8px 8px 0; }
+  .cm-dissect-open { top:7px; right:7px; }
+}
+.cad-identities:not([hidden]) { display:grid; grid-template-columns:1fr 1fr; text-align:center; color:#bdd4df; font-size:12px; }
+.cad-angles { flex:1; justify-content:flex-end; flex-wrap:nowrap; }
+.cad-angles button { display:grid; grid-template-columns:minmax(0,58px) auto; align-items:center; gap:5px; padding:3px 8px; }
+.cad-angles img { width:100%; height:34px; object-fit:contain; }
+@media(max-width:700px) { .cad-angles button { grid-template-columns:minmax(0,34px) auto; padding:2px 5px; } .cad-angles img { height:24px; } }
+
+.cad-stage.cad-mounted .cad-floor { display:none; }
+@media(min-width:701px) { .cad-stage { min-height:clamp(280px,38vh,420px); } }
+
+.cad-scrub:not([hidden]) { display:flex; align-items:center; gap:12px; padding:5px 16px; color:#b9d7df; font-size:12px; }
+.cad-scrub input { flex:1; min-width:30px; accent-color:#8dd5e0; cursor:pointer; }
+.cad-scrub output { min-width:4ch; text-align:right; font-variant-numeric:tabular-nums; }
+@media(max-width:600px) {
+  .cad-toolbar button { padding:6px; min-width:40px; font-size:13px; }
+}
