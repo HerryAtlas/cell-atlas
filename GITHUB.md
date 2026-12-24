@@ -49,6 +49,7 @@ The demo URL will be:
 
 ```text
 https://herryatlas.github.io/cell-atlas/
+https://herryatlas.github.io/cell-atlas/m.html        ← 14个标本的独立模型馆
 https://herryatlas.github.io/cell-atlas/textbook.html   ← 16章44节学习页
 https://herryatlas.github.io/cell-atlas/models.html     ← 14个分节3D模型
 ```

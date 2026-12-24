@@ -7,6 +7,10 @@ or paid plan.
 
 **Live:** https://herryatlas.github.io/cell-atlas/
 
+**独立标本馆:** https://herryatlas.github.io/cell-atlas/m.html  
+**模型与互动课:** https://herryatlas.github.io/cell-atlas/models.html  
+**教材分节:** https://herryatlas.github.io/cell-atlas/textbook.html
+
 The repository publishes `docs/` from `main` through GitHub Pages, which is free
 for public repositories. A push to `main` updates the site automatically.
 

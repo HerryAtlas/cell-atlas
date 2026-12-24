@@ -1,6 +1,6 @@
 # Cell Atlas / 细胞图谱
 
-> **在线体验**：[https://herryatlas.github.io/cell-atlas/](https://herryatlas.github.io/cell-atlas/) · [14 个 3D 模型](https://herryatlas.github.io/cell-atlas/models.html) · [教材分节](https://herryatlas.github.io/cell-atlas/textbook.html)
+> **在线体验**：[主页](https://herryatlas.github.io/cell-atlas/) · [独立标本馆 · 14 个 3D 标本](https://herryatlas.github.io/cell-atlas/m.html) · [模型库 · 2 节互动课](https://herryatlas.github.io/cell-atlas/models.html) · [教材分节](https://herryatlas.github.io/cell-atlas/textbook.html)
 >
 > **仓库**：[github.com/HerryAtlas/cell-atlas](https://github.com/HerryAtlas/cell-atlas) · **产品介绍**：[PDF](presentation/Cell-Atlas-产品介绍与未来构想.pdf) · **合作计划**：[PDF](presentation/Cell-Atlas-团队与算力合作计划书.pdf) · **多设备**：[HarmonyOS 工程](harmony/README.md)
 
@@ -138,6 +138,8 @@ study pages. The current free deployment is GitHub Pages:
 
 ```text
 https://herryatlas.github.io/cell-atlas/textbook.html
+https://herryatlas.github.io/cell-atlas/m.html
+https://herryatlas.github.io/cell-atlas/m.html#06
 https://herryatlas.github.io/cell-atlas/models.html
 https://herryatlas.github.io/cell-atlas/models.html?model=transport&learn=1
 https://herryatlas.github.io/cell-atlas/guide.html

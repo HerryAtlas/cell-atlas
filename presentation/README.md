@@ -2,6 +2,7 @@
 
 > 当前仓库：<https://github.com/HerryAtlas/cell-atlas>  
 > 在线演示：<https://herryatlas.github.io/cell-atlas/>  
+> 独立标本馆：<https://herryatlas.github.io/cell-atlas/m.html>  
 > 版本日期：2026-10
 
 ## 文件
