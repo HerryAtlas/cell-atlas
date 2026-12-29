@@ -47,7 +47,7 @@
     "@types/three": "~0.186.0",
     "esbuild": "^0.25.10",
     "three": "^0.186.1",
-    "typescript": "~5.9.3",
+    "typescript": "~7.1.2",
     "vite": "7.3.0"
   },
   "repository": {
