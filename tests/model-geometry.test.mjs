@@ -319,3 +319,82 @@ test('microscopic relief stays on the three cut surfaces without intercepting se
     }
   }
 });
+
+test('both membrane leaflets resolve one tapped molecule even on a tail and after track naming', async()=>{
+  const {prepareSpecimen}=await import('../src/specimens/animation.ts');
+  const {moleculePick,lipidSample,moleculeText,disposeSample}=await import('../src/specimens/membrane-detail.ts');
+  const {membranePins}=await import('../src/specimens/membrane-marks.ts');
+  const root=prepareSpecimen(buildModelSpecimen('membrane-mosaic'),1,'membrane-mosaic').scene;
+  const lipids=root.getObjectByName('Phospholipids'), [outer,inner]=lipids.children[0].children;
+  for(const layer of [outer,inner]) {
+    const index=Math.floor(layer.children[0].count/2);
+    for (const object of layer.children) {
+      const pick=moleculePick(lipids,{object,instanceId:index});
+      assert.equal(pick.unit,layer);
+      assert.equal(pick.index,index);
+      const sample=lipidSample(pick.unit,pick.index);
+      assert.equal(sample.children.length,3);
+      assert.match(moleculeText('lipid',sample).text,layer===outer?/外层/:/内层/);
+      const coords=membranePins('lipid',sample).map(pin=>pin.at);
+      assert.ok(coords.every(p=>p.toArray().every(Number.isFinite)));
+      assert.ok((coords[0].y-coords[1].y)*Math.sign(layer.userData.explodeY)>0);
+      assert.ok(coords[1].distanceTo(coords[2])>.04);
+      for(const [i,mesh] of sample.children.entries()){
+        const original=layer.children[i], color=new THREE.Color(), m=new THREE.Matrix4();
+        original.getColorAt(index,color); original.getMatrixAt(index,m);
+        const c=new THREE.Color(), n=new THREE.Matrix4();
+        mesh.getColorAt(0,c);mesh.getMatrixAt(0,n);
+        assert.ok(n.equals(m));
+        if (!i) assert.ok(c.equals(color));
+        else {
+          const exposed=new THREE.Color();
+          original.getColorAt(0,exposed);
+          assert.ok(c.equals(exposed),'isolated chain retains its unoccluded pigment');
+          assert.ok(c.b>color.b*2,'interior chain must lose the shadow of neighbouring molecules');
+        }
+        assert.equal(mesh.material,original.material);
+        assert.equal(mesh.count,1);
+      }
+      layer.add(sample);
+      disposeSample(sample);
+      assert.equal(layer.children.length,3);
+    }
+  }
+  for(const id of ['Membrane_Proteins','Cholesterol','Carbohydrate_Chains']){
+    const part=root.getObjectByName(id);
+    for(const unit of part.children){
+      if(unit.name==='Label_'+id) continue; // generated text anchor, not pickable geometry
+      let object=unit;
+      while(object.children.length) object=object.children[0];
+      const hit=moleculePick(part,{object,instanceId:1});
+      assert.equal(hit.unit,unit);
+      assert.equal(hit.index,undefined);
+      const kind=part.userData.molecule;
+      assert.ok(membranePins(kind,unit).length>=2);
+      if(kind==='glycan') assert.match(moleculeText(kind,unit).text,unit.userData.anchoredToProtein?/糖蛋白/:/糖脂/);
+      if(kind==='channel') assert.match(moleculeText(kind,unit).text,unit.userData.representative?/剖面/:/六个亚基/);
+    }
+  }
+});
+
+test('mosaic tails have closed tips and the root of each tail sits inside its own head',()=>{
+  const pair=buildModelSpecimen('membrane-mosaic').getObjectByName('phospholipid-bilayer');
+  for(const layer of pair.children){
+    const [heads,...tails]=layer.children;
+    for (const mesh of tails) {
+      const edges=new Map(), indices=mesh.geometry.index.array;
+      for(let i=0;i<indices.length;i+=3) for(let j=0;j<3;j++){
+        const a=indices[i+j],b=indices[i+(j+1)%3],key=Math.min(a,b)+','+Math.max(a,b);
+        edges.set(key,(edges.get(key)||0)+1);
+      }
+      assert.ok([...edges.values()].every(n=>n===2));
+      for(let i=0;i<mesh.count;i++){
+        const head=new THREE.Matrix4(), tail=new THREE.Matrix4();
+        mesh.getMatrixAt(i,tail);heads.getMatrixAt(i,head);
+        const root=new THREE.Vector3().fromBufferAttribute(mesh.geometry.attributes.position,0)
+          .applyMatrix4(tail).applyMatrix4(head.invert());
+        assert.ok(root.length()<heads.geometry.parameters.radius);
+      }
+    }
+  }
+});

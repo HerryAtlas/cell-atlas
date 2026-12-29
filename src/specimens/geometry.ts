@@ -91,15 +91,29 @@ export function lipidBilayer(parent: THREE.Object3D, { width, depth, y = 0, half
   const detailed = mosaic || transport;
   const headR = detailed ? spacing * .488 : Math.min(spacing * .411, half * .63);
   const end = half - headR * .61;
-  const tailR = headR * (mosaic ? .137 : transport ? .16 : .206);
-  const straightCurve = new THREE.CatmullRomCurve3([
+  const tailR = headR * (detailed ? .16 : .206);
+  // In the close-up the roots nest inside the head even on the most tilted
+  // molecules. A shorter projection distinguishes the bent tail end-on.
+  const straightCurve = new THREE.CatmullRomCurve3(mosaic ? [
+    new THREE.Vector3(0, half - headR*.45, 0),
+    new THREE.Vector3(-.065*headR, end*.76, .04*headR),
+    new THREE.Vector3(-.036*headR, end*.48, -.045*headR),
+    new THREE.Vector3(-.095*headR, end*.25, .01*headR),
+    new THREE.Vector3(-.10*headR, tailR*1.33, .016*headR),
+  ] : [
     new THREE.Vector3(0, end, 0),
     new THREE.Vector3(-.07*headR, end * .78, .065*headR),
     new THREE.Vector3(-.038*headR, end * .53, -.035*headR),
     new THREE.Vector3(-.13*headR, end * .27, .06*headR),
     new THREE.Vector3(-.08*headR, 0.012, 0),
   ]);
-  const bentCurve = new THREE.CatmullRomCurve3([
+  const bentCurve = new THREE.CatmullRomCurve3(mosaic ? [
+    new THREE.Vector3(0, half - headR*.45, 0),
+    new THREE.Vector3(-.04*headR, end*.78, .036*headR),
+    new THREE.Vector3(-.12*headR, end*.52, -.066*headR),
+    new THREE.Vector3(.24*headR, end*.36, -.018*headR),
+    new THREE.Vector3(.56*headR, tailR*2.85, .12*headR),
+  ] : [
     new THREE.Vector3(0, end, 0), new THREE.Vector3(-headR*.034, end*.82,.01),
     new THREE.Vector3(.022*headR, end * 0.55, -.01),
     new THREE.Vector3(headR * .51, end * .32, .02), new THREE.Vector3(headR * .62, 0.013, .012),
@@ -152,10 +166,15 @@ export function lipidBilayer(parent: THREE.Object3D, { width, depth, y = 0, half
     }
     microSurface(heads.material,'head');
     for (const [points, curve, name] of [[straight, straightCurve, 'saturated-tails'], [bent, bentCurve, 'kinked-tails']] as const) {
-      const mesh = new THREE.InstancedMesh(new THREE.TubeGeometry(curve, detailed ? 15 : 6, tailR, detailed ? 8 : 5, false),
+      const geometry = mosaic ? closedChain(curve, tailR)
+        : new THREE.TubeGeometry(curve, detailed ? 15 : 6, tailR, detailed ? 8 : 5, false);
+      const mesh = new THREE.InstancedMesh(geometry,
         new THREE.MeshStandardMaterial({color:detailed ? 0xffffff : 0x276d79, roughness:detailed ? .38 : .7, metalness:.07}), points.length);
+      const kink=name==='kinked-tails';
+      const pigment=transport ? (kink ? 0x468e9c : 0x72cfcc) : (kink ? 0x4485aa : 0x7daecc);
+      if (mosaic) mesh.userData.tailPigment=pigment;
       const tint = new THREE.Color();
-      if (detailed) {
+      if (detailed && !mosaic) {
         // Slim the distal ends. A subtle stagger breaks up parallel highlights
         // without moving the kink past the midplane into the opposite leaflet.
         const p=mesh.geometry.attributes.position;
@@ -167,8 +186,8 @@ export function lipidBilayer(parent: THREE.Object3D, { width, depth, y = 0, half
           p.setXYZ(j,q.x,q.y,q.z);
         }
         mesh.geometry.computeVertexNormals();
-        microSurface(mesh.material,'chain');
       }
+      if (detailed) microSurface(mesh.material,'chain');
       const dummy = new THREE.Object3D();
       points.forEach(([x, z, sign], i) => {
         dummy.position.set(x, 0, z);
@@ -181,10 +200,10 @@ export function lipidBilayer(parent: THREE.Object3D, { width, depth, y = 0, half
           dummy.scale.y=1+.034*Math.sin(i*2.835)+.018*sign*Math.sin(3.8*x+2.1*z);
           // Occlusion deep in the slab, with a clearer exposed cross-section.
           const edge=Math.max(Math.abs(z*2/depth),Math.abs(x*2/width));
-          const light=.091+.909*THREE.MathUtils.smoothstep(edge,.76,1);
-          const kink=name==='kinked-tails';
-          tint.set(transport ? (kink ? 0x468e9c : 0x72cfcc) : (kink ? 0x4485aa : 0x7daecc));
-          mesh.setColorAt(i,tint.multiplyScalar(light));
+          // The small offset of the two roots under one head must not
+          // shadow one of the tails in the exposed outermost row.
+          const light=.091+.909*THREE.MathUtils.smoothstep(edge,.76,mosaic ? .97 : 1);
+          mesh.setColorAt(i,tint.setHex(pigment).multiplyScalar(light));
         }
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
@@ -197,4 +216,43 @@ export function lipidBilayer(parent: THREE.Object3D, { width, depth, y = 0, half
   group.userData.lipidCount = sites.length * 2;
   parent.add(group);
   return group;
+
+  // Weld each ring across the seam and round the ends into poles. A chain
+  // stays solid viewed down its axis without a separate mesh for each tip.
+  function closedChain(curve: THREE.CatmullRomCurve3, radius: number) {
+    const steps=17, sides=10;
+    const frames=curve.computeFrenetFrames(steps,false);
+    const positions:number[]=[], uv:number[]=[], indices:number[]=[];
+    const p=new THREE.Vector3(), center=new THREE.Vector3();
+    curve.getPointAt(0,p).addScaledVector(frames.tangents[0],-.86*radius);
+    positions.push(p.x,p.y,p.z);
+    uv.push(0,.5);
+    for(let ring=0;ring<=steps+1;ring++){
+      const i=Math.min(ring,steps), u=i/steps;
+      curve.getPointAt(u,center);
+      const cap=ring>steps;
+      if(cap) center.addScaledVector(frames.tangents[i],.64*radius);
+      const r=radius*(1-.14*u)*(.97+.06*Math.cos(10*Math.PI*u))*(cap ? .71 : 1);
+      for(let j=0;j<sides;j++){
+        const angle=2*Math.PI*j/sides;
+        p.copy(center).addScaledVector(frames.normals[i],-r*Math.cos(angle))
+          .addScaledVector(frames.binormals[i],r*Math.sin(angle));
+        positions.push(p.x,p.y,p.z);
+        uv.push(u,j/sides);
+        const a=1+ring*sides+j, b=1+ring*sides+(j+1)%sides;
+        if(ring===0) indices.push(0,a,b);
+        else indices.push(a-sides,a,b-sides, a,b,b-sides);
+        if(cap) indices.push(b,a,1+(steps+2)*sides);
+      }
+    }
+    curve.getPointAt(1,p).addScaledVector(frames.tangents[steps],.90*radius);
+    positions.push(p.x,p.y,p.z);
+    uv.push(1,.5);
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    return geometry;
+  }
 }

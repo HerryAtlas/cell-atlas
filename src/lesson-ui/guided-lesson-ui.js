@@ -1,3 +1,4 @@
+import { procedureHTML } from '../experiment-steps.js';
 import { CourseEngine } from '../course-engine.js';
 
 function esc(value) {
@@ -20,6 +21,8 @@ export function createGuidedLessonUI({ getEngine, onOpen, onClose, getStorage, c
 
   const overlay = $('cmLesson');
   const body = $('cmLessonBody');
+  const procedure = $('cmLessonProcedure');
+  if (procedure) procedure.innerHTML=procedureHTML(lesson.id==='frap' ? 'frap-guide' : lesson.id);
   const progress = $('cmLessonProgress');
   const nextButton = $('cmLessonNext');
   const closeButton = $('cmLessonClose');
@@ -198,6 +201,13 @@ export function createGuidedLessonUI({ getEngine, onOpen, onClose, getStorage, c
   }
 
   function renderStage() {
+    if (procedure) {
+      // The disclosure survives re-rendering the prediction and results.
+      procedure.hidden = state.stage === 3;
+      const panel = procedure.querySelector('details');
+      if (panel && procedure.dataset.stage !== String(state.stage)) panel.open = state.stage === 2;
+      procedure.dataset.stage = String(state.stage);
+    }
     if (state.stage === 0) renderRecognize();
     else if (state.stage === 1) renderMechanism();
     else if (state.stage === 2) explore.render();

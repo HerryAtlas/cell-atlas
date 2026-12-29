@@ -63,7 +63,15 @@ async function expandedTouch(page) {
     await button('回正');
     assert.equal(await page.inputValue('#time'),'68');
     assert.ok(initial===await picture(),'camera did not return to the initial frame');
-    console.log('PASS expanded touch rotation, pan, pinch and home at 68%');
+    await page.locator('#time').fill('100');
+    const open=await picture();
+    await button('聚焦高尔基体');
+    const focused=await picture();
+    assert.ok(open!==focused && focused!==await swipe(),'could not orbit the Golgi');
+    await button('返回展开图');
+    assert.equal(await page.inputValue('#time'),'100');
+    assert.ok(open===await picture(),'lost mobile framing');
+    console.log('PASS expanded touch rotation, pan, pinch and home at 68%, focus and return at 100%');
   } finally {
     await session.send('Emulation.setTouchEmulationEnabled',{enabled:false});
     await session.detach();

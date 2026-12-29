@@ -23,6 +23,7 @@ for (const [entry,file] of [['main','cell-atlas'],['textbook','textbook'],['mode
   });
 }
 await copyFile(resolve(root, 'demo/model-previews.jpg'), resolve(docs, 'model-previews.jpg'));
+await copyFile(resolve(root, 'src/experiment-steps.js'), resolve(docs, 'experiment-steps.js'));
 await copyFile(resolve(root, 'src/atlas-glass.css'), resolve(docs, 'atlas-glass.css'));
 await copyFile(resolve(root, 'demo/index.html'), resolve(docs, 'index.html'));
 await copyFile(resolve(root, 'demo/style.css'), resolve(docs, 'style.css'));

@@ -1,4 +1,10 @@
+import { observationViews } from '../src/specimens/observation-views.ts';
+import { mountObservation, observationSteps } from '../src/observation-steps.js';
 import * as T from 'three';
+import { membraneComparison } from '../src/specimens/membrane-comparison.ts';
+import { channelSample, disposeSample, lipidSample, moleculePick, moleculeText, type MoleculePick } from '../src/specimens/membrane-detail.ts';
+import { membraneMarks } from '../src/specimens/membrane-marks.ts';
+import { explodedLabels } from './exploded-labels.ts';
 import { tissueLight } from './tissue-light.ts';
 import { pairDisplay } from './cell-display.ts';
 import { detailCopy } from '../src/specimens/surface.ts';
@@ -44,8 +50,12 @@ function button(parent: HTMLElement, name: string, click: () => void) {
   parent.append(el);
   return el;
 }
+function stepFromHash() {
+  const match=/^#(0?[1-9]|1[0-4])\/([1-4])$/.exec(location.hash);
+  return match ? Number(match[2])-1 : -1;
+}
 function currentItem() {
-  const hash = location.hash.slice(1);
+  const hash = location.hash.slice(1).split('/')[0];
   const requested = hash ? 'cell_' + hash.padStart(2,'0') : new URLSearchParams(location.search).get('id');
   return catalog.find(model=>model.id===requested) || catalog[0];
 }
@@ -84,7 +94,9 @@ function menu() {
   window.addEventListener('hashchange', showModel);
 }
 function downloads(item: Specimen, assembly: Assembly) {
+  const procedure=observationSteps(item.route);
   const metadata = {
+    procedure,
     id: item.id, route: item.route, title: item.title,
     parts: assembly.parts, clips: assembly.animations.map(({name,duration})=>({name,duration})),
     teaching: teachingProcesses[item.route as keyof typeof teachingProcesses],
@@ -105,6 +117,11 @@ function downloads(item: Specimen, assembly: Assembly) {
     el.type = 'button';
   }
   download('保存当前视角','.png',()=>new Promise<Blob | null>(resolve=>renderer.domElement.toBlob(resolve,'image/png')));
+  if(procedure) {
+    const lines=procedure.rows.map(([name,text],i)=> (i+1)+'. '+name+'\r\n'+text);
+    const content=[item.title+' · '+procedure.title,...lines].join('\r\n\r\n');
+    download('保存'+procedure.title,'.txt',()=>new Blob(['\uFEFF',content],{type:'text/plain;charset=utf-8'}));
+  }
   download('结构与动画清单','.json',()=>new Blob([JSON.stringify(metadata,null,2)],{type:'application/json'}));
 }
 function studio() {
@@ -173,9 +190,9 @@ function viewer(item: Specimen, meta: Assembly) {
   const clipFor = (key: string) => required(clips.get(key),key);
   const demo = clipFor('Demonstration');
   const process = teachingProcesses[item.route as keyof typeof teachingProcesses];
-  // Keep the oblique cut nearly head-on for the first view of the bilayer.
+  // A shallow oblique view keeps stacked membranes and optics separated.
   // The five calibrated view buttons are independent of this initial pose.
-  const defaultView = item.id==='cell_02' ? 'overview' : process || ['cell_01','cell_03','cell_05'].includes(item.id) ? '正视' : '45°';
+  const defaultView = ['cell_02','cell_04','cell_07','cell_08','cell_09','cell_10','cell_12'].includes(item.id) ? 'overview' : process || ['cell_01','cell_03','cell_05'].includes(item.id) ? '正视' : '45°';
   const subject = process ? required(parts.get(item.id==='cell_11'?'Fraction_Tubes':'Microtubule'), 'teaching subject') : root;
   const canvas = renderer.domElement;
   const angleButtons = new Map<string,HTMLButtonElement>();
@@ -187,6 +204,43 @@ function viewer(item: Specimen, meta: Assembly) {
   let down: {id:number,x:number,y:number} | null = null;
   let dirty = true;
   let panMode = false, manualView = false;
+  const back = $('backToAssembly');
+  const marks = item.id==='cell_02' ? membraneMarks(stage) : null;
+  let picked:MoleculePick|undefined, molecule:T.Object3D|null=null;
+  let sample:T.Object3D|null=null;
+  const comparison=marks ? membraneComparison(stage,switchMolecule) : null;
+  // A detail view is a temporary excursion. Keep the original projection as
+  // well as the pose so returning also works after a zoom anchored off-centre.
+  const walkthrough=observationViews(item.route);
+  let guided=-1;
+  let saved: {
+    position:T.Vector3, center:T.Vector3, zoom:number, view:string, manual:boolean,
+    hidden:T.Object3D[],
+    pan:boolean, time:number|null, picked?:MoleculePick, selected:T.Object3D | null, aspect:number, span:number
+  } | null = null;
+  let follow:T.Object3D | null = null;
+  const followPoint = new T.Vector3(), shift = new T.Vector3();
+  const axisNow = () => camera.position.clone().sub(orbit.target).normalize();
+  function rememberView(){
+    if(saved) return;
+    saved = {
+      position:camera.position.clone(), center:orbit.target.clone(), zoom:camera.zoom,
+      view, manual:manualView, pan:panMode, time:action?.time ?? null, selected, picked,
+      aspect:stage.clientWidth / Math.max(1,stage.clientHeight),
+      span:camera instanceof T.OrthographicCamera ? camera.top : 0,
+      hidden:Array.from(parts.values()).filter(node=>!node.visible),
+    };
+  }
+  function leaveGuide(){
+    if(guided<0) return;
+    guided=-1;
+    procedurePanel?.highlight(-1);
+  }
+  function forgetDetail() {
+    leaveGuide();
+    saved = follow = null;
+    back.hidden = true;
+  }
   const rotateButton = $('rotateView'), panButton = $('panView');
   function setDragMode(pan: boolean) {
     panMode = pan;
@@ -207,12 +261,46 @@ function viewer(item: Specimen, meta: Assembly) {
   rotateButton.onclick = () => setDragMode(false);
   panButton.onclick = () => setDragMode(true);
   $('centerView').onclick = () => {
+    if(guided>=0) returnToAssembly();
     view = defaultView;
-    frame(isolate && selected ? selected : root);
+    frame((saved || isolate) && selected ? selected : root);
   };
   freeViewTools(false);
   scene.add(root);
   specimenShadows(root);
+  function revealFrame(){
+    // On a phone the last rows are below the canvas. Bring the still and its
+    // caption back together without changing keyboard focus or zoom.
+    if(matchMedia('(max-width:820px)').matches && stage.getBoundingClientRect().top < 0) {
+      $('viewer').scrollIntoView({block:'start',behavior:'instant'});
+    }
+  }
+  function guideView(index:number){
+    if(!walkthrough?.[index]) return;
+    if(saved && guided<0) returnToAssembly();
+    if(isolate) {choose(null);frame(root);}
+    rememberView();
+    previousTap=null;
+    if(action) action.paused=true;
+    choose(null);
+    for(const node of parts.values()) node.visible=true;
+    guided=index;
+    setDragMode(false);
+    back.textContent=$('freeView').hidden ? '返回原视角' : '返回展开图';
+    back.setAttribute('aria-label',back.textContent);
+    back.title='结束分步观察，恢复原视角和进度';
+    back.hidden=false;
+    timeline();
+    procedurePanel?.highlight(-1,guided);
+    view='正视';
+    frame(root);
+    revealFrame();
+  }
+  const procedurePanel=mountObservation($('procedure'),item.route,(time:number)=>{
+    if(action?.getClip()!==demo || saved || isolate || selected) play(demo);
+    seek(time,true);
+    revealFrame();
+  },$('clipText'),walkthrough ? guideView : undefined);
   const processPanel = process ? mountProcessPanel($('process'),process, (time:number)=>{
     if (action?.getClip()!==demo) play(demo);
     seek(time, false);
@@ -262,14 +350,24 @@ function viewer(item: Specimen, meta: Assembly) {
   explosion.time = explosion.getClip().duration;
   mixer.update(0);
   const openPoints = basePoints.concat(measure(root));
+  const labels = item.index>=1 ? explodedLabels(stage,parts,(node,anchor)=>{
+    // The displayed label can point at an inner leaflet or a glycolipid.
+    const pick=marks ? moleculePick(node,node.userData.molecule==='lipid'
+      ? {object:anchor.children[0],instanceId:0} : {object:anchor}) : undefined;
+    inspect(node,true,pick);
+  }) : null;
   explosion.stop();
   root.updateMatrixWorld(true);
   const gallery = item.id==='cell_01' ? pairDisplay(required(root.getObjectByName('MAIN_STRUCTURE'),'cell pair') as T.Group) : null;
-  const captions: {caption:HTMLSpanElement,part:T.Object3D,point:T.Vector3,assembly:boolean}[]=[];
+  const captions: {caption:HTMLElement,part:T.Object3D,point:T.Vector3,assembly:boolean}[]=[];
   if(gallery){
     scene.add(gallery.stands);
     function captionFor(part:T.Object3D,title:string,point:T.Vector3,assembly:boolean){
-      const caption=document.createElement('span');
+      const caption=document.createElement(assembly ? 'span' : 'button');
+      if (!assembly) {
+        caption.onclick=()=>inspect(part,true);
+        caption.setAttribute('aria-label','聚焦'+title);
+      }
       caption.className=assembly ? 'cell-caption' : 'cell-caption part-caption';
       caption.textContent=title;
       stage.append(caption);
@@ -300,19 +398,28 @@ function viewer(item: Specimen, meta: Assembly) {
   }
   const subjectPoints = corners(subjectBounds,null,[]);
   let pairFraming: {closed:number,open:number}|null=null;
-  function frame(node: T.Object3D) {
+  function detailSubject(node:T.Object3D) {
+    return (node===selected && molecule) || node;
+  }
+  function frame(node: T.Object3D, direction?: T.Vector3) {
     target = node || root;
     const demonstration = process && target===subject && action?.getClip()===demo;
-    const points = demonstration ? subjectPoints : target!==root ? measure(target)
+    const aim = guided>=0 && target===root ? walkthrough?.[guided] : undefined;
+    const targets = aim?.parts?.map(id=>required(parts.get(id),id)) ?? [];
+    if(aim?.anchor) root.traverse(part=>{
+      if(part.userData.observationAnchor===aim.anchor) targets.push(part);
+    });
+    const points = targets.length ? targets.flatMap(measure)
+      : demonstration ? subjectPoints : target!==root ? measure(detailSubject(target))
       : action && action.getClip()!==demo ? openPoints : basePoints;
     const width = Math.max(1,stage.clientWidth), height = Math.max(1,stage.clientHeight);
     const aspect = width/height;
     renderer.setSize(width,height,false);
-    const axis = (view==='overview'?new T.Vector3(.36,.31,1):new T.Vector3(...views[view])).normalize();
+    const axis = aim ? new T.Vector3(...aim.axis).normalize() : direction ?? (view==='overview'?new T.Vector3(.36,.31,1):new T.Vector3(...views[view])).normalize();
     const right = new T.Vector3().crossVectors(new T.Vector3(0,1,0),axis).normalize();
     const up = new T.Vector3().crossVectors(axis,right);
     const perspective = view==='45°' || view==='overview';
-    const pad = demonstration ? 1.24 : 1.10;
+    const pad = aim ? (aim.pad ?? 1.11) : demonstration ? 1.24 : labels && action && action.getClip()!==demo ? 1.21 : 1.10;
     const slope = perspective ? Math.tan(19*Math.PI/180)/pad : 0;
     // At depth z, the perspective frustum needs an extra z * slope margin
     // on each side. The midpoint of the resulting limits centres the image.
@@ -327,14 +434,27 @@ function viewer(item: Specimen, meta: Assembly) {
     const size = box.getSize(new T.Vector3());
     let span = Math.max(.025,size.y/2,size.x/(2*aspect))*pad;
     pairFraming=null;
-    if(gallery && target===root && view==='正视' && axis.z>.9999){
+    if(!aim && gallery && target===root && view==='正视' && axis.z>.9999){
       center.set(0,-.04,0);
       const closed=Math.max(.91,1.67/aspect);
       const open=Math.max(1.7,2.82/aspect);
       pairFraming={closed,open};
       span=closed;
     }
-    const depth = Math.max(.02+size.z/2, span/Math.tan(19*Math.PI/180) - (perspective ? mid.z : 0));
+    let depth = Math.max(.02+size.z/2, span/Math.tan(19*Math.PI/180) - (perspective ? mid.z : 0));
+    follow = saved && target!==root ? detailSubject(target) : null;
+    if (follow) {
+      // Frame the same bounding sphere from every angle. A long thin
+      // structure can then rotate through a quarter turn without clipping.
+      const bounds = new T.Box3().setFromObject(follow,true);
+      if (selected?.userData.molecule==='channel' && molecule) molecule.getWorldPosition(center);
+      else bounds.getCenter(center);
+      let r2=.0001;
+      for(const point of points) r2=Math.max(r2,point.distanceToSquared(center));
+      span=Math.sqrt(r2)*1.1/Math.min(1,aspect);
+      depth=span/Math.sin(19*Math.PI/180);
+      follow.getWorldPosition(followPoint);
+    }
     camera = perspective ? new T.PerspectiveCamera(38,aspect,.01,200)
       : new T.OrthographicCamera(-span*aspect,span*aspect,span,-span,.01,200);
     if (!(demonstration && item.id==='cell_11')) camera.layers.enable(1);
@@ -348,11 +468,11 @@ function viewer(item: Specimen, meta: Assembly) {
     orbit.maxDistance = Math.max(depth*5,15);
     orbit.minZoom = .18;
     orbit.maxZoom = 15;
-    orbit.zoomToCursor = !$('freeView').hidden;
+    orbit.zoomToCursor = !saved && !$('freeView').hidden;
     orbit.screenSpacePanning = true;
     setDragMode(panMode);
     orbit.update();
-    manualView = false;
+    manualView = !!direction || !!aim;
     down = null;
     orbit.addEventListener('change',()=>{
       if (!manualView) {
@@ -361,7 +481,7 @@ function viewer(item: Specimen, meta: Assembly) {
       }
       dirty = true;
     });
-    for (const [name,el] of angleButtons) el.setAttribute('aria-pressed',String(name===view));
+    for (const [name,el] of angleButtons) el.setAttribute('aria-pressed',String(!manualView && name===view));
     dirty = true;
   }
   function resize() {
@@ -389,11 +509,31 @@ function viewer(item: Specimen, meta: Assembly) {
   function setIsolation(value: boolean) {
     // Use a camera layer instead of rewriting animated visibility. This also
     // isolates lines, point clouds and descendants of transformed parents.
-    isolate = value;
-    if (selected) selected.traverse(node=>{
-      if(value) node.layers.enable(2);
+    if (selected && value && marks) {
+      picked ??= moleculePick(selected);
+      const {unit,index}=picked;
+      if(index!==undefined) sample=lipidSample(unit,index);
+      else if(selected.userData.molecule==='channel') sample=channelSample(picked);
+      if(sample) unit.add(sample);
+      molecule=sample || unit;
+      comparison?.update(selected,picked);
+      const guide=moleculeText(selected.userData.molecule,molecule);
+      if(guide) {
+        $('note').textContent=guide.text;
+        $('tip').textContent=guide.tip;
+      }
+    }
+    if (selected) detailSubject(selected).traverse(node=>{
+      if(value && sample) node.layers.set(2);
+      else if(value) node.layers.enable(2);
       else node.layers.disable(2);
     });
+    if(!value) {
+      if(sample) disposeSample(sample);
+      sample=molecule=null;
+      comparison?.update();
+    }
+    isolate = value;
     if(camera && !value) {
       camera.layers.set(0);
       if (!(item.id==='cell_11' && action?.getClip()===demo && target===subject)) camera.layers.enable(1);
@@ -404,10 +544,34 @@ function viewer(item: Specimen, meta: Assembly) {
     $('visibility').disabled = !selected || value;
     dirty = true;
   }
-  function choose(node: T.Object3D | null) {
+  function switchMolecule(next:MoleculePick){
+    if(!selected || !isolate || !molecule) return;
+    // Translate the current orbit by the change in the specimen's centre.
+    // A new fit here would silently reset panning, rotation or magnification.
+    const center=(n:T.Object3D)=>{
+      n.updateWorldMatrix(true,true);
+      return selected?.userData.molecule==='channel' ? n.getWorldPosition(new T.Vector3())
+        : new T.Box3().setFromObject(n,true).getCenter(new T.Vector3());
+    };
+    const oldCenter=center(molecule);
+    setIsolation(false);
+    picked=next;
+    setIsolation(true);
+    camera.layers.set(2);
+    ray.layers.mask=camera.layers.mask;
+    const delta=center(molecule).sub(oldCenter);
+    camera.position.add(delta);
+    orbit.target.add(delta);
+    follow=molecule;
+    follow.getWorldPosition(followPoint);
+    orbit.update();
+    dirty=true;
+  }
+  function choose(node: T.Object3D | null, pick?:MoleculePick) {
     if(isolate) setIsolation(false);
     restoreHighlights();
     selected = node;
+    picked = pick;
     const part = meta.parts.find(p=>p.objectId===node?.name);
     $('parts').value = part?.objectId || '';
     const guide = observation(item.id,part?.objectId);
@@ -440,26 +604,93 @@ function viewer(item: Specimen, meta: Assembly) {
     const title = partTitle(part.objectId,part.title);
     $('parts').add(new Option(title,part.objectId));
   }
+  function inspect(node:T.Object3D, alone:boolean, pick?:MoleculePick) {
+    if (!node.visible) return;
+    const fromSplit=!$('freeView').hidden && !!action;
+    if (fromSplit || (marks && alone) || saved) {
+      rememberView();
+      leaveGuide();
+      if (action) action.paused = true;
+      timeline();
+      back.hidden = false;
+      back.title='结束观察'+node.userData.displayName+'，恢复之前的视角';
+      back.textContent=fromSplit?'返回展开图':'返回整体';
+      back.setAttribute('aria-label',back.textContent);
+      const name=document.createElement('span');
+      name.textContent=partTitle(node.name,node.userData.displayName);
+      back.append(name);
+      setDragMode(false);
+    }
+    const axis = axisNow();
+    if (selected!==node || isolate) choose(node,pick || (selected===node?picked:undefined));
+    if (pick) picked=pick;
+    // There is no competing structure in isolation. Keep the original
+    // pigment and scattering, without the cyan selection overlay.
+    if (alone) restoreHighlights();
+    setIsolation(alone);
+    frame(node,axis);
+  }
+  function returnToAssembly() {
+    if(!saved) return;
+    previousTap=null;
+    const before = saved;
+    forgetDetail();
+    for(const node of before.hidden) node.visible=false;
+    choose(before.selected?.visible ? before.selected : null,before.picked);
+    view = before.view;
+    setDragMode(before.pan);
+    if(before.time!==null) seek(before.time,true);
+    frame(root);
+    if(before.manual || Math.abs(stage.clientWidth/Math.max(1,stage.clientHeight)-before.aspect)<.001) {
+      camera.position.copy(before.position);
+      orbit.target.copy(before.center);
+      camera.zoom=before.zoom;
+      if (camera instanceof T.OrthographicCamera && before.span) {
+        camera.bottom=-(camera.top=before.span);
+        camera.left=-(camera.right=before.span*stage.clientWidth/Math.max(1,stage.clientHeight));
+      }
+      camera.updateProjectionMatrix();
+      orbit.update();
+      manualView=before.manual;
+      for (const [name,el] of angleButtons) el.setAttribute('aria-pressed',String(!manualView && name===view));
+    }
+    dirty=true;
+  }
+  back.onclick = returnToAssembly;
   $('parts').onchange = ()=>{
+    if (saved) {
+      const next=parts.get($('parts').value);
+      if(next?.visible) inspect(next,isolate);
+      else {
+        returnToAssembly();
+        choose(next || null);
+      }
+      return;
+    }
     const zoomed = target!==subject && target!==root;
     choose(parts.get($('parts').value) ?? null);
     if(zoomed || !selected) frame(selected || root);
     else if(item.id==='cell_11' && target===subject && selected!==subject) frame(root);
   };
-  $('focus').onclick = ()=>{ if(selected) frame(selected); };
+  $('focus').onclick = ()=>{ if(selected) inspect(selected,isolate); };
   $('isolate').onclick = ()=>{
     if(!selected) return;
-    setIsolation(!isolate);
-    frame(isolate && selected ? selected : root);
+    if (isolate) {
+      if(saved) returnToAssembly();
+      else {choose(selected); frame(root);}
+    } else inspect(selected,true);
   };
   $('visibility').onclick = ()=>{
     if(!selected) return;
-    selected.visible = !selected.visible;
-    choose(selected);
-    if (!selected.visible) frame(root);
+    const part = selected;
+    if(saved) returnToAssembly();
+    part.visible = !part.visible;
+    choose(part);
+    if (!part.visible) frame(root);
   };
   // Only a single stationary primary pointer is a pick. In particular, a
   // pinch ending over a part or a drag returning to its start is not a tap.
+  let previousTap:{node:T.Object3D,time:number,x:number,y:number,prior:T.Object3D|null,pick?:MoleculePick}|null=null;
   canvas.onpointerdown = event=>{
     down = event.isPrimary && event.button===0 && !event.shiftKey && !event.ctrlKey && !event.metaKey
       ? {id:event.pointerId,x:event.clientX,y:event.clientY} : null;
@@ -480,7 +711,23 @@ function viewer(item: Specimen, meta: Assembly) {
         if(parts.has(node.name)) part = node;
         node = node.parent;
       }
-      if(!node && part){ choose(part); return; }
+      if(!node && part){
+        const twice=previousTap?.node===part && event.timeStamp-previousTap.time<380 &&
+          Math.hypot(previousTap.x-event.clientX,previousTap.y-event.clientY)<12;
+        if (isolate && marks) return;
+        const prior=selected, oldPick=picked;
+        const pick=marks ? moleculePick(part,hit) : undefined;
+        if(!back.hidden && selected!==part) inspect(part,isolate,pick);
+        else if(twice && (marks || !$('freeView').hidden)) {
+          // Returning from a double tap also undoes its transient first highlight.
+          if (marks && previousTap && !saved) choose(previousTap.prior,previousTap.pick);
+          inspect(part,!!marks || isolate,pick);
+        }
+        else if (selected!==part) choose(part,pick);
+        else if(pick) picked=pick;
+        previousTap=twice ? null : {node:part,time:event.timeStamp,x:event.clientX,y:event.clientY,prior,pick:oldPick};
+        return;
+      }
     }
   };
   function timeline() {
@@ -491,6 +738,7 @@ function viewer(item: Specimen, meta: Assembly) {
     $('percent').value = pct+'%';
     $('pause').textContent = t>=duration ? '重播' : action.paused ? '继续' : '暂停';
     if(action.getClip()===demo) processPanel?.update(t);
+    procedurePanel?.highlight(action.getClip()===demo ? t : -1,guided);
     dirty = true;
   }
   function seek(time: number, pause: boolean) {
@@ -501,6 +749,9 @@ function viewer(item: Specimen, meta: Assembly) {
     timeline();
   }
   function play(clip: T.AnimationClip) {
+    forgetDetail();
+    previousTap=null;
+    const keepAxis = clip!==demo && manualView && target===root ? axisNow() : undefined;
     mixer.stopAllAction();
     for(const node of parts.values()) node.visible = true;
     choose(null);
@@ -514,10 +765,10 @@ function viewer(item: Specimen, meta: Assembly) {
     $('playback').hidden = false;
     seek(0,false);
     if(process && clip===demo) view = defaultView;
-    frame(clip===demo ? subject : root);
+    frame(clip===demo ? subject : root,keepAxis);
   }
   for(const name of Object.keys(views)){
-    angleButtons.set(name,button($('angles'),name,()=>{view=name;frame(isolate && selected ? selected : root);}));
+    angleButtons.set(name,button($('angles'),name,()=>{if(guided>=0) returnToAssembly();view=name;frame((isolate || saved) && selected ? selected : root);}));
   }
   for(const [name,label] of Object.entries(clipNames)){
     controlsByName.set(name,button($('clips'),label,()=>play(clipFor(name))));
@@ -529,8 +780,11 @@ function viewer(item: Specimen, meta: Assembly) {
   };
   $('time').oninput = ()=>action && seek(Number($('time').value)*action.getClip().duration/100,true);
   $('reset').onclick = ()=>{
+    forgetDetail();
+    previousTap=null;
     mixer.stopAllAction();
     action = null;
+    procedurePanel?.highlight(-1);
     choose(null);
     for(const node of parts.values()) node.visible = true;
     freeViewTools(false);
@@ -542,6 +796,12 @@ function viewer(item: Specimen, meta: Assembly) {
   };
   function render(){
     root.updateMatrixWorld(true);
+    if(follow) {
+      follow.getWorldPosition(shift).sub(followPoint);
+      camera.position.add(shift);
+      orbit.target.add(shift);
+      followPoint.add(shift);
+    }
     camera.updateMatrixWorld();
     if(gallery){
       const progress=!action || action.getClip()===demo ? 0 : action.getClip()===clipFor('Explode')
@@ -553,7 +813,7 @@ function viewer(item: Specimen, meta: Assembly) {
         camera.updateProjectionMatrix();
       }
       const alignment=-camera.getWorldDirection(new T.Vector3()).z;
-      const pose=target===root && view==='正视' && !isolate;
+      const pose=guided<0 && target===root && view==='正视' && !isolate;
       const front=pose && alignment>.996 && camera.zoom<1.06;
       const fade=T.MathUtils.smoothstep(alignment,.965,.999)*(1-T.MathUtils.smoothstep(camera.zoom,1,1.24));
       gallery.setFade(pose ? fade*(1-T.MathUtils.smoothstep(progress,0,.19)) : 0);
@@ -568,8 +828,14 @@ function viewer(item: Specimen, meta: Assembly) {
       }
       $('tag').hidden=!selected?.visible || (front && progress>=.97 && stage.clientWidth>=315 && stage.clientHeight>=238);
     }
-    if(selected?.visible){
+    const expanded=action?.getClip()===explosion.getClip() && action.time>=action.getClip().duration-.01
+      || action?.getClip()===clipFor('Reassemble') && action.time<.01;
+    const annotated = labels?.draw(camera,!!expanded && !saved && !isolate && target===root,selected);
+    if (labels) $('tag').hidden=!selected?.visible || !!annotated;
+    if(saved) $('tag').hidden = true;
+    if(selected?.visible && !saved){
       const c = new T.Box3().setFromObject(selected).getCenter(new T.Vector3()).project(camera);
+      if (!gallery) $('tag').hidden=!!annotated || Math.abs(c.x)>1 || Math.abs(c.y)>1 || Math.abs(c.z)>1;
       $('tag').style.left = T.MathUtils.clamp((c.x+1)*50,15,85)+'%';
       $('tag').style.top = T.MathUtils.clamp((1-c.y)*50,15,93)+'%';
     }
@@ -581,6 +847,7 @@ function viewer(item: Specimen, meta: Assembly) {
       label.style.top = (1-point.y)*50+'%';
       label.classList.toggle('active',i===Math.min(3,Math.floor((action?.time ?? 0)/6)));
     });
+    marks?.draw(camera,molecule,selected?.userData.molecule);
     if(optics) optics.render(scene,camera);
     else renderer.render(scene,camera);
     dirty = false;
@@ -599,11 +866,17 @@ function viewer(item: Specimen, meta: Assembly) {
     mixer.uncacheRoot(root);
     optics?.dispose();
     gallery?.dispose();
+    if (isolate) setIsolation(false);
+    marks?.dispose();
+    comparison?.dispose();
+    labels?.dispose();
     for(const {caption} of captions) caption.remove();
     for(const rim of rims) rim.label.remove();
     canvas.onpointerdown = canvas.onpointerup = canvas.onpointermove = null;
     canvas.onpointercancel = canvas.onlostpointercapture = null;
     rotateButton.onclick = panButton.onclick = $('centerView').onclick = null;
+    forgetDetail();
+    back.onclick=null;
     freeViewTools(false);
     release(root);
   }
@@ -613,7 +886,7 @@ function viewer(item: Specimen, meta: Assembly) {
     if(reduced.matches) seek(0,true);
   } else frame(root);
   render();
-  return {dispose, animate, resize, render};
+  return {dispose, animate, resize, render, procedurePanel};
 }
 
 function failure(text: string) {
@@ -624,17 +897,21 @@ function failure(text: string) {
 async function showModel() {
   const token = ++version;
   const item = currentItem();
+  const initialStep = stepFromHash();
   if (!offline && location.protocol !== 'file:') {
     const shortUrl = new URL('./m.html#'+item.id.slice(-2),location.href);
-    history.replaceState(null,'',shortUrl);
+    const entry=initialStep<0 ? shortUrl : new URL(shortUrl.href+'/'+(initialStep+1));
+    history.replaceState(null,'',entry);
     const copy = $('copyLink'), address = $('address');
     copy.hidden = false;
     copy.textContent = '复制本机网址';
     address.hidden = true;
     address.value = shortUrl.href;
     copy.onclick = async ()=>{
+      const index=display?.procedurePanel?.active() ?? -1;
+      address.value=shortUrl.href+(index>=0?'/'+(index+1):'');
       try {
-        await navigator.clipboard.writeText(shortUrl.href);
+        await navigator.clipboard.writeText(address.value);
         if(token===version) copy.textContent = '网址已复制';
       } catch {
         if(token!==version) return;
@@ -645,8 +922,10 @@ async function showModel() {
   }
   display?.dispose();
   display = null;
+  $('procedure').parentElement!.scrollTop = 0;
+  $('clipText').hidden=true;
   renderer.clear();
-  for(const id of ['parts','process','angles','clips']) $(id).replaceChildren();
+  for(const id of ['parts','process','procedure','angles','clips']) $(id).replaceChildren();
   for(const id of ['focus','visibility','isolate','parts'] as const) $(id).disabled = true;
   for(const id of ['tag','retry','playback']) $(id).hidden = true;
   $('reset').disabled = true;
@@ -665,6 +944,7 @@ async function showModel() {
     const meta = await createAssembly(item,()=>token===version);
     if (!meta) return;
     display = viewer(item,meta);
+    if(initialStep>=0) display.procedurePanel?.openStep(initialStep);
     downloads(item,meta);
     $('reset').disabled = $('parts').disabled = false;
     $('status').textContent = '实时建模 · 已载入 '+meta.parts.length+' 类结构';

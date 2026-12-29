@@ -322,3 +322,30 @@ button { cursor: pointer; }
   .cell-focus .cm-controls :is(button,.cm-exposure) { padding:0 5px; }
   .cell-focus .cm-exposure input { width:38px; }
 }
+
+/* VoiceDock already provides the top navigation. In a guided lesson the
+   WebGL drawing buffer must be measured in the space left by the reader. */
+@media(min-width:760px) {
+  .in-voicedock .cm-app:has(.cm-lesson:not([hidden],.is-peeking)) {
+    --reader:min(465px,46vw);
+    position:fixed; height:100dvh; min-height:0; overflow:hidden;
+  }
+  .in-voicedock .cm-app:has(.cm-lesson:not([hidden],.is-peeking)) :is(.cm-top,.cm-info,.cm-rail,.cm-hint,.cm-notes-jump) {display:none}
+  .in-voicedock .cm-app:has(.cm-lesson:not([hidden],.is-peeking)) .cm-shell {
+    width:calc(100% - var(--reader)); height:100%; display:block;
+  }
+  .in-voicedock .cm-app:has(.cm-lesson:not([hidden],.is-peeking)) .cm-view {height:100%; min-height:0}
+  .in-voicedock .cm-lesson:not(.is-peeking) {
+    top:0; width:var(--reader); border-left:1px solid #294757;
+  }
+  .in-voicedock .cm-lesson:not(.is-peeking) .cm-lesson-peek {display:none}
+  .in-voicedock .cm-lesson-head { padding:13px 15px; gap:8px; flex-wrap:wrap }
+  .in-voicedock .cm-lesson-head h2 { font:600 20px/1.35 var(--sans); margin:5px 0 }
+  .in-voicedock .cm-lesson-tabs {padding:0 10px}
+  .in-voicedock .cm-lesson-tabs button {font-size:12px; color:#a2bac5}
+  .in-voicedock .cm-lesson-tabs button[aria-selected=true] { color:var(--accent) }
+  .in-voicedock .cm-lesson-tabs button span {font-size:10px}
+  .in-voicedock :is(.cm-lesson-head,.cm-lesson-foot) button {font-size:11px}
+  .in-voicedock .cm-lesson-body {padding:8px 16px 24px}
+  .in-voicedock .cm-controls {display:flex; flex-wrap:wrap; left:12px; right:12px; justify-content:center}
+}

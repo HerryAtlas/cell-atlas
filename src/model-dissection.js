@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { membraneComparison } from './specimens/membrane-comparison.ts';
+import { channelSample, disposeSample, lipidSample, moleculePick, moleculeText } from './specimens/membrane-detail.ts';
+import { membraneMarks } from './specimens/membrane-marks.ts';
 import { specimenReflections } from './specimens/studio.ts';
 
 const VIEWS = {
@@ -17,25 +20,18 @@ function specimenCopy(node, root) {
 }
 
 // The same three instances form a single lipid: one head and its two tails.
-export function partDetail(node, source) {
-  const bilayer = node.getObjectByName('phospholipid-bilayer');
-  if (bilayer?.children[0]?.userData.explodeY) {
-    const lipid = new THREE.Group();
-    for (const instance of bilayer.children[0].children) {
-      // Use an actual instance to preserve the pigment of each lipid component.
-      const mesh = new THREE.InstancedMesh(instance.geometry, instance.material, 1);
-      const matrix = new THREE.Matrix4();
-      instance.getMatrixAt(0, matrix);
-      mesh.setMatrixAt(0,matrix);
-      if (instance.instanceColor) {
-        const color = new THREE.Color();
-        instance.getColorAt(0,color);
-        mesh.setColorAt(0,color);
-      }
-      lipid.add(mesh);
-    }
-    lipid.updateMatrixWorld(true);
-    return specimenCopy(lipid,lipid);
+export function partDetail(node, source, hit, pick) {
+  if (node.userData.molecule) {
+    pick ??= moleculePick(node,hit);
+    if(node.userData.molecule==='channel') return new THREE.Group().add(channelSample(pick));
+    const {unit,index}=pick;
+    if (index===undefined) return specimenCopy(unit,source);
+    const lipid=lipidSample(unit,index);
+    const center=new THREE.Box3().setFromObject(lipid).getCenter(new THREE.Vector3());
+    const detail=new THREE.Group();
+    lipid.position.sub(center);
+    detail.add(lipid);
+    return detail;
   }
   let example;
   node.traverse(child => { if (child.userData.representative) example = child; });
@@ -134,7 +130,7 @@ export function createDissection(container, getCurrent) {
           </div>
           <div class="cad-stage"><div class="cad-floor"></div></div><div class="cad-identities" hidden><span>原核细胞</span><span>真核细胞</span></div>
           <label class="cad-scrub" hidden>分解进度<input type="range" min="0" max="100" value="0" step="1"><output>0%</output></label>
-          <div class="cad-controls"><span>三视图</span><div class="cad-angles" aria-label="观察角度"></div></div>
+          <div class="cad-controls"><span>三视图</span><button type="button" class="cad-back" aria-label="返回展开图" hidden>返回展开图</button><div class="cad-angles" aria-label="观察角度"></div></div>
           <div class="cad-caption" aria-live="polite"><h3></h3><p></p></div>
         </section>
         <aside class="cad-rail"><div class="cad-rail-head"><h3>结构分解</h3><div class="cad-subjects"></div></div><div class="cad-parts"></div></aside>
@@ -143,6 +139,8 @@ export function createDissection(container, getCurrent) {
   container.append(entry, dialog);
   const find = selector => dialog.querySelector(selector);
   const stage = find('.cad-stage');
+  let marks=null,comparison=null;
+  const back = find('.cad-back');
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 220);
   camera.position.z = 90;
@@ -159,11 +157,14 @@ export function createDissection(container, getCurrent) {
   const slider = scrub.querySelector('input');
   const sizeBuffer = new THREE.Vector2();
   let separation, animation, thumbnailSource;
+  let progress = 0, overview = null, framing = null;
   function stopMotion() {
     cancelAnimationFrame(animation);
     animation = null;
   }
   function setProgress(fraction) {
+    progress = fraction;
+    framing = null;
     separation.seek(fraction);
     slider.value = Math.round(fraction*100);
     scrub.querySelector('output').value = slider.value+'%';
@@ -193,6 +194,7 @@ export function createDissection(container, getCurrent) {
   });
   let parts = [], subjects = [], active = 0, mode = '整体', view = '正视';
   const rotation = new THREE.Euler();
+  const fitAngles = new THREE.Euler();
   const raycaster = new THREE.Raycaster();
   const initialRotation = new THREE.Euler();
   const pointers = new Map();
@@ -201,19 +203,39 @@ export function createDissection(container, getCurrent) {
   function centerView() {
     pan.set(0,0);
     zoom = 1;
+    fitAngles.copy(rotation);
+    framing = null;
   }
 
   function paint(object, w, h, angles, margin, interactive = false) {
     pivot.clear();
-    pivot.rotation.copy(angles);
     pivot.add(object);
-    const bounds = new THREE.Box3().setFromObject(pivot);
-    const size = bounds.getSize(new THREE.Vector3());
-    const center = bounds.getCenter(new THREE.Vector3());
+    // Measure in the calibrated view, not the changing drag orientation.
+    // The center follows the assembly in local space; the scale only changes
+    // with separation, an explicit preset, user zoom or a viewport resize.
+    let fit = interactive ? framing : null;
+    if (!fit) {
+      pivot.rotation.copy(interactive ? fitAngles : angles);
+      const bounds = new THREE.Box3().setFromObject(pivot);
+      fit = {
+        size: bounds.getSize(new THREE.Vector3()),
+        center: pivot.worldToLocal(bounds.getCenter(new THREE.Vector3())),
+      };
+      if (interactive && mode==='单件' && parts[active]?.kind) {
+        // Use an orientation-independent margin so a narrow edge-on
+        // projection can still turn through 90 degrees without clipping.
+        pivot.rotation.set(0,0,0);
+        const local=new THREE.Box3().setFromObject(pivot,true);
+        const radius=local.getSize(new THREE.Vector3()).length()*.5;
+        fit.center.setScalar(0);
+        fit.size.setScalar(2*radius);
+      }
+      if (interactive) framing = fit;
+    }
+    pivot.rotation.copy(angles);
+    const center = pivot.localToWorld(fit.center.clone());
     const aspect = w / h;
-    // Frame the changing bounds first. The gesture transform belongs only to
-    // the main view, never to the thumbnails rendered with the same camera.
-    const half = Math.max(size.y, size.x / aspect, .01) * margin / (interactive ? 2*zoom : 2);
+    const half = Math.max(fit.size.y, fit.size.x / aspect, .01) * margin / (interactive ? 2*zoom : 2);
     if (interactive) {
       center.x -= 2 * half * pan.x;
       center.y += 2 * half * pan.y;
@@ -232,23 +254,26 @@ export function createDissection(container, getCurrent) {
     if (!renderer || !dialog.open || !parts.length) return;
     const object = mode === '整体' ? whole : mode === '展开' ? exploded : parts[active].model;
     paint(object, Math.max(1, stage.clientWidth), Math.max(1, stage.clientHeight), rotation, 1.1, true);
+    marks?.draw(camera,mode==='单件' ? object.children[0] : null,parts[active].kind);
   }
   function pressStates(selector, value) {
     for (const b of find(selector).children) b.setAttribute('aria-pressed', String(b.textContent === value));
   }
-  function update() {
+  function update(restore = false) {
     scrub.hidden = !(separation && mode === '展开');
+    back.hidden = !(mode === '单件' && overview);
+    find('.cad-controls > span').hidden = !back.hidden;
     const shown = mode === '整体' ? whole : mode === '展开' ? exploded : parts[active].model;
     find('.cad-identities').hidden = !(mode === '整体' && subjects.length === 2 && (view === '正视' || view === '斜视'));
     if (thumbnailSource !== shown) {
-      centerView();
+      if (!restore) centerView();
       const previewEnd = mode === '展开' && separation;
       if (previewEnd) separation.seek(1);
       for (const el of find('.cad-angles').children) {
         paint(shown, 136, 66, new THREE.Euler(...VIEWS[el.textContent]), 1.1);
         el.querySelector('img').src = renderer.domElement.toDataURL();
       }
-      if (previewEnd) separation.seek(Number(slider.value)/100);
+      if (previewEnd) separation.seek(progress);
       thumbnailSource = shown;
     }
     stage.classList.toggle('cad-mounted', mode !== '单件' && subjects.length === 2);
@@ -257,6 +282,8 @@ export function createDissection(container, getCurrent) {
     pressStates('.cad-subjects', subject.userData.specimen);
     Array.from(find('.cad-parts').children).forEach((b, i) => b.setAttribute('aria-pressed', String(i === active && mode === '单件')));
     const piece = parts[active];
+    if(mode==='单件' && piece.kind) comparison?.update(piece.source,piece.pick);
+    else comparison?.update();
     find('.cad-caption h3').textContent = mode === '整体' ? spec.title : mode === '展开' ? (subject.userData.specimen || spec.title) + ' · 展开' : piece.title;
     find('.cad-caption p').textContent = mode === '整体' ? spec.summary : mode === '展开' && spec.id === 'membrane-mosaic' ? '上下两个叶层沿膜法线分开，紫色膜蛋白和金色胆固醇留在中间。观察朝向细胞外的糖链，连在脂质上的随外侧叶层上移，连在膜蛋白上的留在原处。' : mode === '展开' && separation ? '展开按顺序平移各部件，保留原有大小与朝向。拖动进度可以停在中间观察。' : mode === '展开' ? '各结构已分开并独立缩放，便于辨认。点选部件可查看其形态与功能。' : piece.note;
     draw();
@@ -266,15 +293,59 @@ export function createDissection(container, getCurrent) {
     dialog.dispatchEvent(new CustomEvent('dissectionchange', {bubbles:true,
       detail:piece ? {title:piece.title, note:piece.note, specimen:subject.userData.specimen || spec.title} : null}));
   }
-  function inspectPart(index) {
+  function switchMolecule(pick) {
+    const piece=parts[active];
+    disposeSample(piece.model);
+    piece.pick=pick;
+    piece.model=partDetail(piece.source,piece.basis,null,pick);
+    piece.note=moleculeText(piece.kind,piece.model.children[0]).text;
+    // Keep the fitted radius, camera, magnification and drag mode.
+    update(true);
+    announcePart();
+  }
+  function inspectPart(index, hit, intersection) {
     stopMotion();
+    if (mode === '展开') {
+      overview = {progress, view, rotation: rotation.clone(), fitAngles: fitAngles.clone(),
+        pan: pan.clone(), zoom, panMode};
+    }
+    const piece=parts[index];
+    if (piece.kind) {
+      if (hit) {
+        // The ray intersects the moving exploded copy, not the catalogue sample.
+        disposeSample(piece.model);
+        piece.source=hit;
+        piece.basis=exploded;
+        piece.pick=moleculePick(hit,intersection);
+        piece.model=partDetail(hit,exploded,intersection,piece.pick);
+      }
+      piece.note=moleculeText(piece.kind,piece.model.children[0]).text;
+      setPanMode(false);
+    }
     active = index;
     mode = '单件';
     update();
     announcePart();
   }
+  function returnToOverview() {
+    if (!overview) return;
+    mode = '展开';
+    view = overview.view;
+    rotation.copy(overview.rotation);
+    fitAngles.copy(overview.fitAngles);
+    pan.copy(overview.pan);
+    zoom = overview.zoom;
+    setPanMode(overview.panMode);
+    framing = null;
+    if (separation) setProgress(overview.progress);
+    overview = null;
+    update(true);
+    announcePart();
+  }
+  back.onclick = returnToOverview;
   function makeParts(next) {
     stopMotion();
+    overview = null;
     subject = next;
     const nodes = [];
     subject.traverse(node => { if (node.userData.dissection) nodes.push(node); });
@@ -282,7 +353,11 @@ export function createDissection(container, getCurrent) {
       const order = ['细胞膜','细胞核（含核仁）','内质网','高尔基体','线粒体','溶酶体','细胞质基质'];
       nodes.sort((a,b) => order.indexOf(a.userData.dissection.title) - order.indexOf(b.userData.dissection.title));
     }
-    parts = nodes.map(node => ({ ...node.userData.dissection, model: partDetail(node, source) }));
+    parts = nodes.map(node => {
+      const kind=node.userData.molecule;
+      const pick=kind ? moleculePick(node) : null;
+      return {...node.userData.dissection,kind,pick,source:node,basis:source,model:partDetail(node,source,null,pick)};
+    });
     active = 0;
     const membrane = spec.id === 'membrane-mosaic';
     separation = membrane || subject.userData.specimen ? createSeparation(whole,subject.userData.specimen,parts.map(p=>p.title)) : null;
@@ -313,9 +388,9 @@ export function createDissection(container, getCurrent) {
     if (mode === '展开') play(); else update();
   }
   function selectView(label) {
-    centerView();
     view = label;
     rotation.set(...VIEWS[label]);
+    centerView();
     update();
   }
   function open() {
@@ -324,6 +399,10 @@ export function createDissection(container, getCurrent) {
     source.updateWorldMatrix(true, true);
     whole = specimenCopy(source, source);
     subjects = source.children.filter(child => child.userData.specimen);
+    if(spec.id==='membrane-mosaic') {
+      marks=membraneMarks(stage);
+      comparison=membraneComparison(stage,switchMolecule);
+    }
     stage.classList.toggle('cad-mounted', subjects.length === 2);
     if (subjects.length === 2) {
       const cells = whole.children[0].children.filter(cell => cell.userData.specimen);
@@ -370,8 +449,13 @@ export function createDissection(container, getCurrent) {
   }
   function release() {
     stopMotion(); separation = null;
+    overview = framing = null;
     pointers.clear();
     pivot.clear();
+    marks?.dispose();
+    comparison?.dispose();
+    comparison=marks=null;
+    for (const piece of parts) if(piece.kind) disposeSample(piece.model);
     parts = []; subjects = []; thumbnailSource = null;
     whole = exploded = source = subject = null;
     find('.cad-parts').replaceChildren();
@@ -393,6 +477,9 @@ export function createDissection(container, getCurrent) {
   dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
   dialog.addEventListener('keydown', event => event.stopPropagation());
   for (const label of ['整体', '展开', '单件']) find('.cad-modes').append(button(label, () => {
+    if (label === '单件') return inspectPart(active);
+    if (label === '展开' && overview) return returnToOverview();
+    overview = null;
     if (label === '展开') play();
     else { stopMotion(); mode = label; update(); }
     announcePart();
@@ -414,9 +501,9 @@ export function createDissection(container, getCurrent) {
   rotateButton.onclick = () => setPanMode(false);
   panButton.onclick = () => setPanMode(true);
   homeButton.onclick = () => {
-    centerView();
     view = initialView;
     rotation.copy(initialRotation);
+    centerView();
     update();
   };
   function freeView() {
@@ -482,9 +569,10 @@ export function createDissection(container, getCurrent) {
         Math.hypot(event.clientX-drag.point.x,event.clientY-drag.point.y) >= 4) return;
     const rect = stage.getBoundingClientRect();
     raycaster.setFromCamera(new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1, 1-(event.clientY-rect.top)/rect.height*2), camera);
-    let hit = raycaster.intersectObjects(exploded.children, true)[0]?.object;
+    const intersection=raycaster.intersectObjects(exploded.children,true)[0];
+    let hit=intersection?.object;
     while (hit && hit.userData.partIndex === undefined) hit = hit.parent;
-    if (hit) inspectPart(hit.userData.partIndex);
+    if (hit) inspectPart(hit.userData.partIndex,hit,intersection);
   });
   const cancel = event => pointers.delete(event.pointerId);
   stage.addEventListener('pointercancel', cancel);

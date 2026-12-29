@@ -1,3 +1,4 @@
+import { mountObservation } from './observation-steps.js';
 import glassCSS from './atlas-glass.css';
 import { createCellAtlasScene } from './scene.js';
 import { CHAPTERS } from './chapters.js';
@@ -783,6 +784,7 @@ function SectionModelViewer({ context, onClose, onBook, t }) {
   const engineRef = React.useRef(null);
   const controllerRef = React.useRef(null);
   const lessonEntryRef = React.useRef(null);
+  const procedureRef = React.useRef(null);
   const [lessonOpen, setLessonOpen] = React.useState(false);
   const getLessonEngine = React.useCallback(() => engineRef.current, []);
   const closeLesson = React.useCallback(() => {
@@ -790,6 +792,9 @@ function SectionModelViewer({ context, onClose, onBook, t }) {
     requestAnimationFrame(() => lessonEntryRef.current?.focus());
   }, []);
   const [spec, setSpec] = React.useState(null);
+  React.useEffect(() => {
+    if (procedureRef.current && spec) mountObservation(procedureRef.current, spec.id);
+  }, [spec]);
   const [error, setError] = React.useState(null);
 
   React.useEffect(() => {
@@ -839,6 +844,7 @@ function SectionModelViewer({ context, onClose, onBook, t }) {
           <div className="ca-model-caption">
             <div className="ca-model-en">{spec.en}</div>
             <p>{spec.summary}</p>
+            <div ref={procedureRef} />
             <ul>{spec.points.map((point) => <li key={point}>{point}</li>)}</ul>
           </div>
         )}
@@ -1816,7 +1822,7 @@ function AtlasExperience() {
                     </div>
                     <div className="ca-guide-block">
                       <span>04</span>
-                      <div><b>观察动作与亮度</b><p>拖动旋转、滚轮缩放、双击重置；模型页右下角有 20–70 的亮度滑杆，主场景也可用 − / = 调亮度。在「结构分解」里点「展开」，选「平移」或「旋转」后拖动。「回正」保留进度。细胞骨架和差速离心可在模型左下角分步观察。单文件模型馆还支持单独查看结构、慢放和保存当前视角。</p></div>
+                      <div><b>观察动作与亮度</b><p>拖动旋转、滚轮缩放、双击重置；模型页右下角有 20–70 的亮度滑杆，主场景也可用 − / = 调亮度。展开后可平移、旋转。在细胞膜展开图中点选分子，用右上角的按钮对照内外层磷脂、胆固醇、两种糖链连接方式或通道剖面。查看单件后点「返回展开图」，恢复原视角和进度。点「实验流程」或「观察流程」看步骤。细胞骨架和差速离心也能在左下角分步观察。在单文件模型馆点步骤可切换视角或暂停到关键画面，也可单独查看结构、慢放和保存当前视角。</p></div>
                     </div>
                   </div>
                 </div>

@@ -26,10 +26,12 @@
       </div>
       <section id="stage" aria-label="三维标本">
         <span id="tag" hidden></span>
+        <button id="backToAssembly" aria-label="返回展开图" hidden>返回展开图</button>
         <div id="message" role="status">正在载入模型…</div>
         <button id="retry" hidden>重新载入</button>
       </section>
       <div class="toolbar">
+        <div id="clipText" hidden></div>
         <div class="row tools">
           <div id="clips" role="group" aria-label="动画"></div>
           <div id="freeView" role="group" aria-label="视角控制" hidden>
@@ -50,12 +52,13 @@
     </section>
     <aside>
       <div id="process"></div>
+      <div id="procedure"></div>
       <section id="guide">
         <h2>结构观察</h2>
         <select id="parts" aria-label="选择结构"></select>
         <p id="note"></p>
         <p id="tip"></p>
-        <p id="viewHelp" hidden>选「旋转」或「平移」后拖动画面。右键或双指可直接平移，滚轮或双指捏合可缩放。「回正」保留展开进度。</p>
+        <p id="viewHelp" hidden>点标注或双击部件可绕它观察。「返回展开图」恢复上次视角和进度。右键或双指拖动平移，滚轮或双指捏合缩放。</p>
         <div id="actions"><button id="focus">局部放大</button><button id="isolate">单独查看</button><button id="visibility">隐藏结构</button></div>
       </section>
       <section class="settings">

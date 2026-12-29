@@ -51,6 +51,7 @@
 <section id="measurement" hidden>
 <a href="#labs" class="back">←　实验台</a>
 <header class="measure-title"><small id="measureField"></small><h1 id="measureTitle"></h1><p id="measureTask"></p></header>
+<div id="measureProcedure"></div>
 <div class="scope"><div class="panel-head"><h2 id="measureAxis"></h2><span id="measureLegend">● 当前　◇ 对照</span></div>
 <div id="measureViews"><figure id="previousDiffusion" hidden><figcaption>调整前 <span></span></figcaption><canvas role="img"></canvas></figure><figure><figcaption id="currentDiffusion" hidden>当前 <span></span></figcaption><canvas id="measurePlot" role="img"></canvas></figure></div>
 <div class="measure-controls"><label for="measureInput" id="measureLabel"></label><input type="range" id="measureInput"><output id="measureValue" for="measureInput"></output><span id="phaseSteps" hidden><button type="button" id="phaseBack">上一期</button> <button type="button" id="phaseNext">下一期</button></span></div>
@@ -61,6 +62,7 @@
 <section id="bench" hidden>
 <a href="#labs" class="back">←　实验台</a>
 <div class="hero"><canvas id="membrane" aria-hidden="true"></canvas><div class="hero-copy"><h1><em>FRAP</em>荧光漂白恢复</h1><p>固定交换速度，改变可移动比例，观察恢复平台。</p><a class="lesson-link" href="#frap-guide">实验导学 →</a></div></div>
+<div id="frapProcedure"></div>
 <section class="scope"><div class="panel-head"><h2>荧光恢复曲线</h2><span>t = 0 — 30</span></div>
 <form id="experiment"><label>可移动比例 <span><input id="fraction" type="number" step="10" min="0" max="100" value="40" required>%</span></label><label>交换速度 <span><input id="rate" type="number" step="25" min="25" max="200" value="100" required>%</span></label><button>运行新实验</button></form>
 <div id="frapModes" class="frap-modes" role="group" aria-label="曲线纵轴"><button type="button" data-frap-mode="intensity" aria-pressed="true">荧光强度</button><button type="button" data-frap-mode="recovery" aria-pressed="false">自身恢复百分比</button></div>

@@ -91,3 +91,18 @@ The test binds a temporary server to 127.0.0.1 and closes it with the browser. I
 Playback regression also checks slow/normal automatic dwell, rate-band status, invalidation on edits, and live reduced-motion preference changes.
 
 Persistence coverage includes actual reloads during recognition, mechanism, experiment and partial ordering, completed review, confirmed clearing, and recovery from an incompatible saved version. The comparison table is checked at both viewport sizes.
+
+### Written procedures
+
+- Run `node tests/browser/lab-procedures.mjs` with the desktop host running on
+  loopback (default port 18764). A clean browser visits all seven benches plus
+  the FRAP lesson. The test checks control values, local Jarvis step answers
+  and actual readouts. It blocks remote tutor requests and leaves audio off.
+- Run `node tests/browser/observation-steps.mjs` after building the classroom
+  and the single-file gallery. It checks every procedure, timed cue, paused
+  still, phone caption, return to playback and sample text downloads. It also
+  checks 32 camera views, restoration after focusing and direct step links.
+  Both tests save screenshots under `tests/browser-results/procedures/`.
+- Run `node tests/browser/membrane-inspection.mjs` to compare the two leaflet
+  orientations, a full channel and its cutaway, sugar attachments and
+  cholesterol in the classroom, web and offline viewers.

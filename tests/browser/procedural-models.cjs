@@ -99,6 +99,53 @@ async function expandedCamera(page, id, baseline, save) {
     await page.mouse.up({button});
     return pixels(page);
   };
+  const expected=counts[Number(id.slice(-2))-1];
+  const labels=page.locator('.part-link:visible,button.part-caption:visible');
+  const count=await labels.count();
+  assert.ok(count>=1 && count<=expected,'missing exploded labels for '+id);
+  if(id==='cell_04' || id==='cell_02' || id==='cell_01'){
+    assert.equal(count,expected);
+    await button('聚焦'+({cell_04:'高尔基体',cell_02:'膜蛋白',cell_01:'细胞核'})[id]);
+    const detail=await pixels(page);
+    checkImage(detail);
+    assert.equal(await page.locator('#isolate').getAttribute('aria-pressed'),'true');
+    changed(detail,await drag('left',35,18),'inspection rotation',100);
+    await button('返回展开图');
+    assert.ok(changed(baseline,await pixels(page),'return',0)<30,'changed after return');
+    assert.equal(await page.inputValue('#time'),'100');
+  }
+  if (id==='cell_02') {
+    const names=()=>page.locator('.molecule-marks text:visible').allTextContents();
+    for(const [label,expected] of [['磷脂分子',/来自内层/],['糖链',/形成糖脂/],['胆固醇',/四环骨架/]]){
+      await button('聚焦'+label);
+      assert.match(await page.locator('#note').innerText(),expected);
+      if(label==='磷脂分子'){
+        // The sidebar changes on click. The pins are projected on the next WebGL frame.
+        await twoFrames(page);
+        assert.deepEqual(await names(),['亲水头部','较直的尾链','弯折的尾链']);
+        await save(id+'-lipid');
+        const pin=page.locator('.molecule-marks circle').first();
+        const before=await pin.getAttribute('cx');
+        await drag('left',29,25);
+        assert.notEqual(before,await pin.getAttribute('cx'),'pins must track orbit');
+        await page.locator('#time').fill('25');
+        checkImage(await pixels(page));
+      }
+      await button('返回展开图');
+      assert.equal(await page.inputValue('#time'),'100');
+      assert.ok(changed(baseline,await pixels(page),'return molecule',0)<30);
+    }
+    // Hit a head in each leaflet, an intact channel and its section, without
+    // using the label links. These locations are relative to the camera frame.
+    for(const [u,v,note] of [[.384,.238,/来自外层/],[.626,.856,/来自内层/],[.36,.50,/六个亚基/],[.46,.51,/局部剖面/]]){
+      await page.mouse.dblclick(box.x+u*box.width,box.y+v*box.height);
+      await twoFrames(page);
+      assert.match(await page.locator('#note').innerText(),note);
+      assert.equal(await page.locator('#isolate').getAttribute('aria-pressed'),'true');
+      await button('返回展开图');
+      assert.ok(changed(baseline,await pixels(page),'double-click return',0)<30);
+    }
+  }
   const turned=await drag('left',50,22);
   const rotate=changed(baseline,turned,'expanded rotation',50);
   await button('平移');
@@ -133,7 +180,26 @@ async function expandedCamera(page, id, baseline, save) {
   assert.equal(await page.getByRole('button',{name:'展开',exact:true}).getAttribute('aria-pressed'),'true');
   assert.ok(changed(baseline,await pixels(page),'home',0)<100,'home did not restore framing');
   await button('旋转');
-  return {rotate, pan};
+  if(id==='cell_04'){
+    await page.locator('#time').fill('68');
+    await drag('left',39,13);
+    await button('平移');
+    await drag('left',33,-18);
+    await page.mouse.wheel(0,-140);
+    await twoFrames(page);
+    await page.selectOption('#parts','Golgi_Apparatus');
+    const before=await pixels(page);
+    await button('单独查看');
+    await drag('left',43,25);
+    await page.selectOption('#parts','Lysosome');
+    await button('返回展开图');
+    assert.equal(await page.inputValue('#parts'),'Golgi_Apparatus');
+    assert.equal(await page.inputValue('#time'),'68');
+    assert.equal(await page.locator('#panView').getAttribute('aria-pressed'),'true');
+    assert.ok(changed(before,await pixels(page),'restore partial assembly',0)<30,'lost previous free camera');
+    await page.locator('#time').fill('100');
+  }
+  return {rotate, pan, labels:count};
 }
 
 async function inspect(page,id,index,save) {

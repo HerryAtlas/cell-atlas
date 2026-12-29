@@ -63,16 +63,23 @@ function poreSector(axis:number, phase:number, colors:T.Color[], exposed:number,
   return geometry;
 }
 
-export function proteinPore(parent:T.Group, cut:boolean, palette:'violet'|'indigo'|'blue', seed=0) {
-  const colors={
+type Palette='violet'|'indigo'|'blue';
+function poreColors(palette:Palette){
+  return {
     violet:[0x38145f,0xad73e7,0xddbcff], indigo:[0x142382,0x5767ed,0x81e8ff],
     blue:[0x093184,0x2481d0,0x71ecff],
   }[palette].map(c=>new T.Color(c));
+}
+export function proteinPore(parent:T.Group, cut:boolean, palette:Palette, seed=0) {
+  const colors=poreColors(palette);
   const ring=new T.Group();
   ring.name='channel-lumen';
   parent.add(ring);
   const count=cut?4:6;
   const offset=cut ? (palette==='blue'?Math.PI/2:1.25) : .72+seed*.31;
+  // Keep the construction parameters on the ring so that even a cloned
+  // teaching specimen can recover the two omitted subunits for comparison.
+  ring.userData.pore={offset,seed,palette};
   const finish=microSurface(new T.MeshPhysicalMaterial({vertexColors:true,roughness:.305,
     metalness:.036,clearcoat:.71,clearcoatRoughness:.20}), 'protein');
   for(let k=0;k<count;k++) {
@@ -83,4 +90,27 @@ export function proteinPore(parent:T.Group, cut:boolean, palette:'violet'|'indig
     subunit.name='pore-subunit-'+k;
   }
   return ring;
+}
+
+// Only edit a private inspection copy. Four original sectors are shared by
+// both views; their shape, pigment and positions remain exactly unchanged.
+export function setSectionOnCopy(copy:T.Object3D,section:boolean){
+  const ring=copy.children[0];
+  const {offset,seed,palette}=ring.userData.pore as {offset:number,seed:number,palette:Palette};
+  if (section && ring.children.length===6) {
+    // Expose two adjacent sectors on the viewer-facing side of this channel.
+    const first=(Math.round((1.25-offset)*6/TAU-.5)+6)%6;
+    ring.remove(ring.children[first],ring.children[(first+1)%6]);
+  } else if(!section && ring.children.length===4) {
+    const colors=poreColors(palette);
+    const material=(ring.children[0] as T.Mesh).material as T.MeshPhysicalMaterial;
+    for (let k=4;k<6;k++){
+      const geometry=poreSector(offset+(k+1.5)*TAU/6,k*1.3+seed,colors,0,true);
+      const wall=new T.Mesh(geometry,material);
+      wall.userData.inspectionGeometry=true;
+      wall.name='pore-subunit-'+k;
+      ring.add(wall);
+    }
+  }
+  copy.userData.representative=section;
 }

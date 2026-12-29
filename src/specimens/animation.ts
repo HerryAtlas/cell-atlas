@@ -41,6 +41,23 @@ const pairedLayout:Record<string,[number,number,number]> = {
   Endoplasmic_Reticulum: [1.88,.03,.66], Golgi_Apparatus: [1.78,-1.08,.39],
   Lysosome: [2.23,-.65,.18],
 };
+// Centre of each separated part in the same normalized world coordinates as
+// the assembled specimen. Keep layers in biological order and leave space
+// for the scaffold, vessels and optics that stay fixed during disassembly.
+const openCenters: Record<string,[number,number,number]> = {
+  Phospholipids:[0,-1.08,0], Ion_Channel:[-1.17,1.29,0], ATP_Pump:[1.24,1.35,0],
+  Endoplasmic_Reticulum:[-2.43,.67,.02], Golgi_Apparatus:[.05,-1.12,.41], Lysosome:[2.28,.69,-.1],
+  Cristae:[-1.37,-1.61,.22], ATP_Synthase:[-.17,-1.38,.27], Granum:[1.02,-1.54,.21],
+  Microfilament:[0,1.19,.05], Microtubule:[.37,-.07,.09], Intermediate_Filament:[-.13,-1.24,.01],
+  Nuclear_Envelope:[-2.6,.02,0], Nuclear_Pore:[.4,1.03,1.2], Chromatin:[2.69,.13,.1], Nucleolus:[.46,-1.04,1.42],
+  Messenger_RNA:[0,-.13,.51], Large_Subunit:[.12,.97,0], Small_Subunit:[.13,-1.03,.02], Polypeptide:[1.61,1.1,.19],
+  Illuminator:[-2.86,-1.49,.95], Stage:[3.85,-.31,.11], Objective_Turret:[-2.48,1.08,1.15],
+  Electron_Gun:[-2.28,1.84,.67], Apertures:[-2.42,-.08,.79], Electromagnetic_Lenses:[2.64,.35,.07],
+  Control_Panel:[-2.85,-.99,1.42], Chamber:[0,-.2,-.37], Rotor:[.18,1.18,.3], Fraction_Tubes:[-.3,2.65,0],
+  Culture_Flask:[.05,.41,.19], Filter_Cap:[1.98,.97,.06], Culture_Medium:[.06,-1.58,.2], Pipette:[-1.93,.65,.26],
+  Fluorophores:[-1.76,.49,.31], Bleach_ROI:[-.64,1.19,.38], Objective_Lens:[.62,1.47,.15], Recovery_Curve:[2.04,.42,.03],
+  Donor:[-1.06,.55,.64], Acceptor:[1.3,1.21,.14], Optical_Filters:[1.33,.35,.70], Spectrum_Graph:[1.94,-.09,0]
+};
 const widths = [3, 4, 4, 5, 3, 3, 3.5, 3, 4.5, 4, 3.5, 3, 3.5, 3];
 
 // The builder callbacks also change materials, draw ranges and child visibility.
@@ -224,10 +241,7 @@ export function prepareSpecimen(model: T.Group, index: number, route: string): P
       separate(node,node.position.clone().add(delta),delay,delay+1.85);
       return;
     }
-    // Move along common world directions even for rotated subassemblies.
-    const target = anchor.clone();
-    target.x += 0.16 * width * (j % 2 ? 1 : -1);
-    target.y += (1.9 * j / (parts.length - 1) - 0.95) * width;
+    const target = new T.Vector3(...openCenters[node.name]);
     const parent = node.parent!;
     const delta = parent.worldToLocal(target).sub(parent.worldToLocal(anchor));
     const delay = 0.88 * j / parts.length;

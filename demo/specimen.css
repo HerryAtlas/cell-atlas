@@ -42,6 +42,31 @@ h2 { font-size:18px; font-weight:600 }
 .part-caption.active { color:#87fff6 }
 canvas { display:block; width:100%; height:100%; cursor:grab; touch-action:none }
 canvas:active { cursor:grabbing }
+#backToAssembly,.part-link { position:absolute; font-size:clamp(12px,1vw,14px); background:#0a202eea; border-color:#355761; color:#c3e6ec; white-space:nowrap; line-height:1.4; padding:5px 10px; touch-action:manipulation }
+#backToAssembly { top:10px; left:12px; z-index:2; color:var(--cyan) }
+#backToAssembly span { color:#e9f6fb; border-left:1px solid #4e737b; margin-left:9px; padding-left:9px }
+.membrane-compare { position:absolute; top:9px; right:12px; z-index:2; display:flex; background:#071925eb; border:1px solid #365665; border-radius:9px; padding:2px; gap:2px; touch-action:manipulation }
+.membrane-compare button { border-radius:6px; padding:4px 10px; line-height:1.35; font-size:13px; min-width:50px }
+.membrane-compare button:not([aria-pressed=true]) { color:#c2d9e5; background:transparent; border-color:transparent }
+.membrane-compare button:not([aria-pressed=true]):hover { background:#153442 }
+@media(max-width:400px){
+  #stage:has(.membrane-compare:not([hidden])) #backToAssembly span { display:none }
+  .membrane-compare { right:8px }
+  .membrane-compare button { padding:5px 6px }
+}
+#backToAssembly::before { content:"←"; margin-right:7px }
+.part-link { transform:translate(-50%,-50%); --line:12px; border-radius:6px; letter-spacing:.025em }
+#backToAssembly:hover,.part-link:hover,.part-link.active { color:#bcfff7; border-color:#74d9cf; background:#0f3541 }
+.part-link::before { content:""; position:absolute; background:#699fa8; pointer-events:none }
+.part-link:is([data-side=below],[data-side=above])::before { height:var(--line); width:1px; left:50% }
+.part-link[data-side=below]::before { bottom:100% }
+.part-link[data-side=above]::before { top:100% }
+.part-link:is([data-side=right],[data-side=left])::before { width:var(--line); height:1px; top:50% }
+.part-link[data-side=right]::before { right:100% }
+.part-link[data-side=left]::before { left:100% }
+button.part-caption { border:0; background:none; padding:0; pointer-events:auto; touch-action:manipulation }
+button.part-caption:hover { color:var(--cyan); text-decoration:underline }
+@media(max-width:620px) { .part-link { --line:7px; font-size:11px; padding:4px 6px } }
 #tag,.tube-label,#message,#retry { position:absolute; text-align:center }
 #tag,.tube-label { transform:translate(-50%,-130%); pointer-events:none; background:#092230e8; color:#bcdae5; border:1px solid #486d7c; border-radius:6px; padding:2px 8px; font-size:13px; white-space:nowrap }
 #tag,.tube-label.active { border-color:#72d9c8; color:#afffed }
@@ -140,3 +165,28 @@ dialog::backdrop { background:#02080dd9; backdrop-filter:blur(8px) }
   #tiles button { font-size:12px; text-indent:0; text-align:center }
 }
 @media(max-height:590px) and (min-width:821px) { main { min-height:520px } }
+
+.model-procedure { margin-bottom:17px; padding-bottom:12px; border-bottom:1px solid var(--rim) }
+.model-procedure summary { display:flex; align-items:center; gap:9px; padding:5px 1px; border:0; background:transparent; color:#e5f5f7; font-weight:600; font-size:17px }
+.model-procedure summary::-webkit-details-marker { display:none }
+.model-procedure summary small { color:var(--cyan); font:13px/1.5 Consolas,monospace; letter-spacing:.02em }
+.model-procedure summary::after { content:"展开步骤 ＋"; font:13px/1.5 system-ui; color:#99bbc7; margin-left:auto }
+.model-procedure[open] summary::after { content:"收起 －" }
+.procedure-hint { margin:1px 0 6px; font-size:12px; color:#9bbbc7 }
+.model-procedure ol { list-style:none; padding:0; margin:7px 0 0; counter-reset:flow; display:grid; gap:4px }
+.model-procedure li { counter-increment:flow }
+.model-procedure li>* { width:100%; display:grid; grid-template-columns:21px 1fr; gap:2px 7px; padding:8px; text-align:left; border-radius:8px; font-size:13px; line-height:1.6; background:transparent; border:1px solid transparent; color:#bfd4dc; white-space:normal }
+.model-procedure li>*::before { content:counter(flow,decimal-leading-zero); font:13px/1.7 Consolas,monospace; color:#78bebc; grid-row:span 2 }
+.model-procedure li b { font-size:14px; font-weight:600; color:#e5f4f9 }
+.model-procedure li button { background:#0d2431; border-color:#253f4b }
+.model-procedure li button:hover { background:#163445; border-color:#497282 }
+.model-procedure li button[aria-current=step] { box-shadow:inset 3px 0 #79eadc; background:#143d40; border-color:#4ea69d; color:#d8f1ef }
+.model-procedure button[aria-current=step] b,.model-procedure button[aria-current=step]::before { color:#93f8e8 }
+@media (min-width:560px) and (max-width:820px) { .model-procedure ol { grid-template-columns:1fr 1fr } }
+
+#clipText { display:none }
+@media(max-width:820px) {
+  #viewer:has(#clipText:not([hidden])) { height:clamp(530px,calc(64dvh + 90px),770px) }
+  #clipText {display:block; min-height:80px; margin-bottom:10px; padding:6px 12px; border-left:2px solid #74ded2; background:#0f2c36; color:#cae3e9; font-size:13px; line-height:1.55}
+  #clipText b {display:block; color:#9af5e9; margin-bottom:3px}
+}

@@ -93,7 +93,8 @@ export default function buildRibosome(_focus?: string): THREE.Group {
     const pts=[[x-.175,.09,.723],[x,.035,.73],[x+.175,.09,.723],
       [x+.068,.35,.785],[x+d*.176,.707,.83],[x+d*.24,.84,.805],
       [x+d*.064,.938,.747],[x-d*.18,.938,.61]];
-    tube(group,pts,.066,color,{segments:64,roughness:.35});
+    const backbone=tube(group,pts,.066,color,{segments:64,roughness:.35});
+    backbone.userData.observationAnchor='trna';
     tube(group,[[x-.175,.09,.723],[x-.068,.35,.785],[x+d*.042,.716,.827],
       [x+d*.069,.817,.789],[x-d*.18,.83,.59]],.052,i?0xff8dbe:0x9ce6ff,{segments:54});
     for(let j=0;j<3;j++) {

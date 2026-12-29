@@ -168,3 +168,29 @@ test('glycans stay rooted on their respective protein or lipid through motion an
     mixer.stopAllAction();
   }
 });
+
+test('separated organelles keep scale and fit in a compact field without intersecting', async () => {
+  for(const index of [2,3,4,5,6,7,8,9,10,11,12,13]){
+    const { scene, animations, parts }=await createAssembly(catalog[index],()=>true);
+    const nodes=parts.map(p=>scene.getObjectByName(p.objectId));
+    const bounds=()=>nodes.map(n=>new Box3().setFromObject(n,true));
+    const rest=bounds();
+    const mixer=new AnimationMixer(scene);
+    const clip=animations.find(c=>c.name==='Explode');
+    const action=mixer.clipAction(clip).setLoop(LoopOnce,1);
+    action.clampWhenFinished=true;
+    action.play();
+    mixer.update(clip.duration);
+    scene.updateMatrixWorld(true);
+    const open=bounds();
+    for(const [i,box] of open.entries()){
+      const title=catalog[index].id+' '+nodes[i].name;
+      assert.ok(box.getSize(new Vector3()).distanceTo(rest[i].getSize(new Vector3()))<1e-5,title+' scale');
+      for(let j=0;j<i;j++) assert.ok(!box.intersectsBox(open[j]),title+' overlaps '+nodes[j].name);
+    }
+    if(index===3){
+      const field=new Box3().setFromObject(scene,true).getSize(new Vector3());
+      assert.ok(field.x<6.5 && field.y<3.7, 'endomembrane dissection is too spread out');
+    }
+  }
+});

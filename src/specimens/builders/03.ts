@@ -18,11 +18,11 @@ export default function buildTransport(_focus?: string): THREE.Group {
   // A few integral proteins and carbohydrate chains give the membrane its
   // mosaic character while keeping the channel and pump visually dominant.
   for (const [x, z, hue] of [[-2.62, 0.55, 0x4fc9b8], [-2.2, -0.72, 0x65d8c4], [0.15, 0.72, 0x4fc9b8], [2.55, -0.6, 0x65d8c4]]) {
-    capsule(group, 0.085, 0.5, hue, [x, -0.02, z], [0, 0, x * 0.035], { glow: 0.35, transparent: true, opacity: 0.85 });
+    capsule(lipids, 0.085, 0.5, hue, [x, -0.02, z], [0, 0, x * 0.035], { glow: 0.35, transparent: true, opacity: 0.85 });
     for(let j=0;j<3;j++){
-      ball(group,.038,0x5cccc1,[x+[.04,.07,.015][j],.33+j*.12,z+.03*j],{roughness:.29,segments:10,rings:7});
+      ball(lipids,.038,0x5cccc1,[x+[.04,.07,.015][j],.33+j*.12,z+.03*j],{roughness:.29,segments:10,rings:7});
     }
-    tube(group, [[x, 0.26, z], [x + 0.07, 0.43, z + 0.02], [x + 0.015, 0.58, z + 0.06]], 0.012, 0x9bffe9, { glow: 0.5 });
+    tube(lipids, [[x, 0.26, z], [x + 0.07, 0.43, z + 0.02], [x + 0.015, 0.58, z + 0.06]], 0.012, 0x9bffe9, { glow: 0.5 });
   }
 
   const pore = specimenPart(group, '离子通道', '蓝色亚基围成亲水孔，浅蓝色窄环标出选择性滤过区。离子沿电化学梯度通过孔道。');

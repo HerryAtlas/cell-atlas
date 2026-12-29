@@ -100,6 +100,7 @@ export default function buildCellCulture(_focus?: string): THREE.Group {
     const shade = dividing ? 0xcb779c : i%3 ? 0x68bdb1 : 0x569eab;
     const cell = organic(group,.101,shade,[x,y,z],[dividing?1.01:1.37+r()*.267,.315,.838+r()*.182],
       i,{strength:.195, roughness:.47});
+    cell.userData.observationAnchor='attached-cells';
     cell.rotation.y = (r()-.5)*1.746;
     if(!dividing) {
       for(const s of [-1,1]) {

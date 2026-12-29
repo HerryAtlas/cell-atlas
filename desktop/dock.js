@@ -1,3 +1,4 @@
+import { procedureHTML, procedureAnswer } from '/docs/experiment-steps.js';
 import { runFrapExperiment } from '/src/frap-experiment.js';
 import { listen } from './audio.js';
 import { createMeasurement } from './measurement.js';
@@ -8,6 +9,7 @@ import {chapters,chapterLabel,sourceLabel,slideFromRoute,slideIntent,slideRoute,
 import { observationLabs } from './observation-labs.js';
 import { createAvatar, speechLevelTrack, questionPace } from './avatar.js';
 const $=id=>document.getElementById(id);
+$('frapProcedure').innerHTML=procedureHTML('frap');
 const measurement=createMeasurement($('measurement'),$('dockSpecimen'));
 $('labCount').textContent=$('labCatalog').querySelectorAll('.lesson').length+' 项实验';
 $('hubCount').textContent=$('labCount').textContent;
@@ -241,6 +243,7 @@ function navigate(keepTurn=false) {
   $('labHub').hidden = key !== 'labs';
   $(key === 'labs' ? 'hubLabs' : 'homeLabs').append($('labCatalog'));
   $('measurement').hidden = !measurement.open(key);
+  $('measureProcedure').innerHTML=$('measurement').hidden ? '' : procedureHTML(key);
   voiceHint.textContent=key==='transport' ? '可以问「钠钾泵为什么需要 ATP」，再追问「加了抑制剂会怎样？」' :
     isSlides ? '直接问 Jarvis 这段知识的原理，也可以让它举个例子。' :
     key==='labs' ? '试着说「打开有丝分裂实验」或「打开显微镜观察实验」。' :
@@ -689,8 +692,9 @@ async function ask(question){
   const seq=version;
   line('你',question);
   const request=question.trim().replace(wakeName,'');
-  const control=labCommand(request,view);
-  let pictureAnswer=!control && (view==='frap' && selected ? frapComparisonAnswer(request,selected,previousFrapCurve,frapMode) :
+  const steps=procedureAnswer(view,request);
+  const control=steps ? null : labCommand(request,view);
+  let pictureAnswer=!steps && !control && (view==='frap' && selected ? frapComparisonAnswer(request,selected,previousFrapCurve,frapMode) :
     !$('measurement').hidden && measurement.pictureAnswer(request));
   if(view==='frap' && pictureAnswer){
     const fraction=$('fraction').valueAsNumber, rate=$('rate').valueAsNumber;
@@ -701,8 +705,8 @@ async function ask(question){
       }else pictureAnswer='新参数还不能运行。可移动比例可选 0 到 100%，每档 10%；交换速度可选 25 到 200%，每档 25%。';
     }
   }
-  const lesson=control || pictureAnswer ? null : slideIntent(request,view);
-  const intent=lesson ? {type:'slides'} : control ? {type:'lab-control'} : voiceIntent(question,choiceUntil>Date.now(),{
+  const lesson=steps || control || pictureAnswer ? null : slideIntent(request,view);
+  const intent=steps ? {type:'procedure'} : lesson ? {type:'slides'} : control ? {type:'lab-control'} : voiceIntent(question,choiceUntil>Date.now(),{
     choices:offeredModels, modelId:modelNotes()?.id, focus:focusName
   });
   choiceUntil=0;
@@ -716,7 +720,9 @@ async function ask(question){
       line('Jarvis','已暂停讲解。');
       status(ready());return;
     }
-    if(pictureAnswer){
+    if(steps){
+      reply=steps;
+    }else if(pictureAnswer){
       reply=pictureAnswer;
     }else if(lesson?.kind==='range'){
       reply=chapterLabel(lesson.chapter)+'共有 '+chapters[lesson.chapter].pages+' 页，请指定这个范围内的 PDF 页码。';

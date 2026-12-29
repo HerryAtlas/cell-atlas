@@ -2,6 +2,8 @@
 
 > **在线体验**：[主页](https://herryatlas.github.io/cell-atlas/) · [独立标本馆 · 14 个 3D 标本](https://herryatlas.github.io/cell-atlas/m.html) · [模型库 · 2 节互动课](https://herryatlas.github.io/cell-atlas/models.html) · [教材分节](https://herryatlas.github.io/cell-atlas/textbook.html)
 >
+> **课堂材料** · [离线模型馆与实验记录单（ZIP）](https://github.com/HerryAtlas/cell-atlas/raw/refs/heads/main/materials/cell-atlas-offline.zip) · [核糖体观察第 3 步](https://herryatlas.github.io/cell-atlas/m.html#08/3) · [FRAP 漂白画面](https://herryatlas.github.io/cell-atlas/m.html#13/2)
+>
 > **仓库**：[github.com/HerryAtlas/cell-atlas](https://github.com/HerryAtlas/cell-atlas) · **产品介绍**：[PDF](presentation/Cell-Atlas-产品介绍与未来构想.pdf) · **合作计划**：[PDF](presentation/Cell-Atlas-团队与算力合作计划书.pdf) · **多设备**：[HarmonyOS 工程](harmony/README.md)
 
 **A cinematic, fully procedural Three.js cell biology courseware.**  
@@ -29,7 +31,8 @@ study library aligned with *Cell Biology* (5th ed., Higher Education Press, 2020
 - **16 章 / 44 节**教材内容与分节阅读已经对齐
 - **2 / 44 节**完成完整互动学习闭环：跨膜运输、膜的流动性与 FRAP
 - 新增独立标本馆（网页 / 单文件）和 **Windows 桌面语音原型**：7 个互动实验、Jarvis 语音调参与讲解
-- **133 项自动化测试**通过，最新网页 / 单文件版 14 个模型浏览器回归无报错
+- 7 个桌面实验均配有四步文字说明。独立模型馆有 56 个可点击的观察步骤，可定位到关键画面或切换观察角度。
+- **143 项自动化测试**通过，最新网页 / 单文件版 14 个模型浏览器回归无报错
 
 > 说明：完整互动课目前是 **2 / 44**；14 个标本和 44 节内容地图不等于 44 节都已完成互动化。
 
@@ -649,7 +652,9 @@ See [HOSTING.md](HOSTING.md) for the Netlify / Cloudflare static deployment and 
 
 进入 FRAP 实验台后点选曲线，或设定可移动比例和交换速度后选择「运行新实验」，然后问「这条曲线的平台是多少，为什么？」。选择「打开四阶段导学」后，也可在 FRAP 实验记录里点「选给 Jarvis」。文字提问与语音共用同一条选中曲线。
 
-Windows 桌面版的「实验台」有七项互动实验。除 FRAP、跨膜运输外，可说「打开渗透实验」或「打开荧光能量转移实验」比较平衡体积与分子测距读数。渗透实验采用理想渗透平衡模型，FRET 实验固定 Förster 半径。[渗透平衡模型](https://pmc.ncbi.nlm.nih.gov/articles/PMC10476611/) · [FRET 距离与效率](https://doi.org/10.1073/pnas.58.2.719)
+Windows 桌面版的「实验台」有七项互动实验。每项都有可收起的四步「实验流程」，列出如何设对照、改条件和核对结果。可直接问 Jarvis「这个实验怎么做？」或「第三步怎么做？」，提问不会执行实验。跨膜运输与 FRAP 导学进入「动手探索」时自动展开步骤。步骤里的示例值用于对照，请以自己运行后的页面读数为准。
+
+除 FRAP、跨膜运输外，可说「打开渗透实验」或「打开荧光能量转移实验」比较平衡体积与分子测距读数。渗透实验采用理想渗透平衡模型，FRET 实验固定 Förster 半径。[渗透平衡模型](https://pmc.ncbi.nlm.nih.gov/articles/PMC10476611/) · [FRET 距离与效率](https://doi.org/10.1073/pnas.58.2.719)
 
 | 对 Jarvis 说 | 页面效果 |
 |---|---|
@@ -672,6 +677,14 @@ Windows 桌面版的「实验台」有七项互动实验。除 FRAP、跨膜运�
 独立标本馆入口为 `docs/m.html#06`，末尾的两位编号可选 01 至 14。旧链接 `docs/specimen.html?id=cell_06` 仍然有效。使用“复制本机网址”可收藏当前模型。首次用 `127.0.0.1` 打开时请等到出现“可离线重开”，随后同一个浏览器可从缓存打开模型。清理站点数据后需重新连接本地服务。网页缓存与单文件模型馆只提供本地模型交互，语音服务需单独启动。选中结构后可以局部放大、单独查看、隐藏或复位。
 
 在模型馆或课堂「结构分解」里点「展开」，用左键或单指拖动旋转。切到「平移」后，同样拖动就能上下左右移动画面。右键或双指拖动可直接平移，滚轮或双指捏合缩放。点「回正」只恢复取景，保留当前展开进度。独立模型馆的「复位」还会退出动画并还原模型。
+
+解压[课堂材料](materials/cell-atlas-offline.zip)，保留三个文件在同一目录。打开 `Cell Atlas 实验流程与观察记录.html`，可以打印空白记录单，也可以点击带箭头的步骤在离线模型馆查看相应画面。七项可调参数的实验需使用 Windows 桌面版。
+
+14 个模型都配有四步「实验流程」或「观察流程」。在独立模型馆，06、09、10、11、13、14 的步骤可以把动画暂停在对应画面，点「继续」恢复播放。窄屏下，当前步骤也显示在动画下方。点「下载」可保存 UTF-8 文本。其余八个模型点步骤可定位到相应结构，用「返回原视角」或「返回展开图」恢复原来的镜头和进度。12 号展示瓶内结构与细胞分布。网页上点「复制本机网址」可保存当前步骤，例如 `m.html#08/3` 直接定位到核糖体的 tRNA。离线单文件版提供同样的步骤和下载功能。
+
+在独立模型馆，点展开图中的结构标注，或在分解途中双击、轻点两次同一部件，即可暂停并绕着它观察。课堂「结构分解」里可直接点选部件。点「返回展开图」恢复进入时的角度、缩放、平移和分解进度，动画保持暂停。标注在转动后没有空间时会让开，可从「结构观察」选择部件，再点「单独查看」。
+
+在 02 号细胞膜的三维标本页，双击或轻点两次蓝色磷脂头部或尾链，近看这枚磷脂。外层亲水头朝向细胞外液，内层朝向细胞质。也可以双击膜蛋白、胆固醇或糖链。切换右上角的按钮，在同一视角对照内外层的磷脂或胆固醇、同一通道的完整模型与剖面、连接蛋白质或膜脂的糖链。转动后被遮挡的标注会自动收起。退出时用「返回整体」或「返回展开图」。课堂「结构分解」弹窗中先展开，再单击想看的分子。
 
 运行 `pnpm build` 会构建插件、网页和 `dist/Cell Atlas 模型馆.html`。也可以用 `node tools/specimens/portable.mjs "文件路径.html"` 单独生成可双击打开的模型馆。
 

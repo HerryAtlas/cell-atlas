@@ -1,3 +1,4 @@
+import { mountObservation } from '../src/observation-steps.js';
 import { MODEL_SPECS, modelById } from '../src/model-catalog.js';
 import { createModelScene } from '../src/models-scene.js';
 import { TEXTBOOK } from '../src/textbook.js';
@@ -60,6 +61,8 @@ function renderInfo(spec) {
   $('cmTitle').textContent = single ? (focus === 'prokaryote' ? '原核细胞' : '真核细胞') : spec.title;
   $('cmEn').textContent = spec.en;
   $('cmSummary').textContent = spec.summary;
+  $('cmProcedure').hidden=single;
+  mountObservation($('cmProcedure'),spec.id);
   $('cmPoints').innerHTML = spec.points.map((point) => `<li>${point}</li>`).join('');
   $('cmBookLink').href = `./textbook.html?book=${book}`;
   const scene = sceneByBook[book];

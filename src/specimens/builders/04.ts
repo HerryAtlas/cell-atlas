@@ -113,6 +113,7 @@ export default function buildEndomembrane(_focus?: string): THREE.Group {
   ]);
   const vesicles = Array.from({length:7},(_,i)=>{
     const mesh = ball(group,.152,0x5bdece,[0,0,0],{glass:true,opacity:.56,segments:20,rings:14});
+    mesh.userData.observationAnchor='vesicles';
     mesh.material.emissive.set(0x113431);
     microSurface(mesh.material,'head');
     // Leave a small opening in the coat so the cargo can be seen.

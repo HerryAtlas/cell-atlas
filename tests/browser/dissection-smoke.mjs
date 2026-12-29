@@ -17,8 +17,15 @@ try {
   const part = dialog.locator('.cad-parts button');
   const stage = dialog.locator('.cad-stage');
   const motion = name => dialog.locator('.cad-motion').getByRole('button',{name,exact:true});
+  const back = dialog.getByRole('button',{name:'返回展开图',exact:true});
   const scrub = dialog.locator('.cad-scrub input');
-  const picture = () => stage.locator('canvas').screenshot();
+  const picture = async () => {
+    // Locator screenshots may round a fractional origin outward and include
+    // the pressed toolbar border above the canvas. Compare only interior pixels.
+    const box = await stage.locator('canvas').boundingBox();
+    return page.screenshot({clip:{x:Math.ceil(box.x)+1,y:Math.ceil(box.y)+1,
+      width:Math.floor(box.width)-3,height:Math.floor(box.height)-3}});
+  };
   const assertExpanded = async percent => {
     assert.equal(await dialog.getByRole('button',{name:'展开',exact:true}).getAttribute('aria-pressed'),'true');
     assert.equal(await scrub.inputValue(),String(percent));
@@ -65,8 +72,19 @@ try {
       assert.ok(!offset.equals(zoomed),'wheel did not zoom the expanded model');
       await motion('平移').click();
       await dragStage('left');
-      assert.ok(!zoomed.equals(await picture()),'drag in pan mode did not move the model');
+      const overview = await picture();
+      assert.ok(!zoomed.equals(overview),'drag in pan mode did not move the model');
       await assertExpanded(64);
+      await part.nth(2).click();
+      await motion('回正').click();
+      await motion('旋转').click();
+      await dragStage('left');
+      await part.nth(3).click();
+      await back.click();
+      await assertExpanded(64);
+      assert.equal(await back.isVisible(),false);
+      assert.equal(await motion('平移').getAttribute('aria-pressed'),'true');
+      assert.ok(overview.equals(await picture()),'return should restore the same exploded frame');
       await motion('回正').click();
       await assertExpanded(64);
       await motion('旋转').click();
@@ -79,6 +97,15 @@ try {
       assert.deepEqual(await part.allTextContents(), ['磷脂分子','膜蛋白','胆固醇','糖链']);
       await dialog.getByRole('button',{name:'展开',exact:true}).click();
       assert.match(await dialog.locator('.cad-caption p').textContent(),/外侧叶层上移/);
+      await scrub.fill('100');
+      const initial=await picture();
+      await part.first().click();
+      assert.deepEqual(await stage.locator('.molecule-marks text:visible').allTextContents(),['亲水头部','较直的尾链','弯折的尾链']);
+      assert.match(await dialog.locator('.cad-caption p').textContent(),/来自外层/);
+      await dragStage('left');
+      await back.click();
+      assert.ok(initial.equals(await picture()),'membrane camera after single lipid');
+      await assertExpanded(100);
       for (const piece of await part.all()) {
         await piece.click();
         assert.equal(await dialog.locator('.cad-caption h3').textContent(), await piece.textContent());
@@ -88,6 +115,14 @@ try {
     assert.equal(await part.nth(1).textContent(), await dialog.locator('.cad-caption h3').textContent());
     assert.ok((await dialog.locator('.cad-caption p').textContent()).length > 8);
     await dialog.getByRole('button',{name:'展开',exact:true}).click();
+    if (spec.id === 'endomembrane') {
+      await dragStage('left');
+      const before = await picture();
+      await dialog.getByRole('button',{name:'单件',exact:true}).click();
+      await motion('回正').click();
+      await back.click();
+      assert.ok(before.equals(await picture()),'static dissection should restore the same frame');
+    }
     await dialog.getByRole('button',{name:'侧视',exact:true}).click();
     assert.equal(await dialog.getByRole('button',{name:'侧视',exact:true}).getAttribute('aria-pressed'),'true');
     await dialog.getByRole('button',{name:'整体',exact:true}).click();
@@ -131,6 +166,8 @@ try {
   await dialog.locator('.cad-parts').getByRole('button',{name:'胆固醇',exact:true}).click();
   assert.match(await dialog.locator('.cad-caption p').textContent(),/尾链之间/);
   assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth+1));
+  await back.click();
+  await assertExpanded(82);
   if (process.env.ATLAS_MODELS_URL) {
     await page.setViewportSize({width:1440,height:900});
     await page.goto(new URL(process.env.ATLAS_MODELS_URL).origin + '/#models/eukaryote');

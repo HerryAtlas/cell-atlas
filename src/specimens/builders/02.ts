@@ -69,10 +69,16 @@ export default function buildMembrane(_focus?: string): THREE.Group {
   const proteins = specimenPart(group, '膜蛋白', '蓝紫色跨膜蛋白嵌入双层。这里的通道由多个亚基围成，中央亲水孔贯穿膜的两面。前排紫色通道展示局部剖面，从侧面也能看到孔壁。');
   const sterols = specimenPart(group, '胆固醇', '金色胆固醇插在脂肪酸尾链之间，羟基靠近亲水头部。刚性环系限制局部运动，也能阻碍低温下的紧密排列。');
   const sugars = specimenPart(group, '糖链', '洋红色分支伸向细胞外，连接在蛋白质或脂质上，共同构成糖萼，参与细胞识别。');
+  // Semantic roles survive the animation exporter's unique object names.
+  bilayer.userData.molecule = 'lipid';
+  proteins.userData.molecule = 'channel';
+  sterols.userData.molecule = 'sterol';
+  sugars.userData.molecule = 'glycan';
   for (const [i,[x,z]] of sites.entries()) {
     const channel = new THREE.Group();
     channel.position.set(x,0,z);
     channel.userData.representative = i === 1;
+    if(i===1) channel.userData.observationAnchor='cut-channel';
     proteins.add(channel);
     proteinPore(channel, i===1, i%2 ? 'violet' : 'indigo',i);
   }
@@ -89,6 +95,9 @@ export default function buildMembrane(_focus?: string): THREE.Group {
     copy.position.set(x,side*.424,z);
     copy.rotation.set(0,.46*Math.sin(1.82*i),.27*Math.cos(2.44*i)+(side<0?Math.PI:0));
     copy.userData.representative=i===0;
+    copy.userData.leaflet=side;
+    // Two adjacent front sterols bracket the height of the exposed tails.
+    copy.userData.observationAnchor=i<2 ? 'bilayer-edge' : undefined;
     sterols.add(copy);
   }
   // The first three branches root on protein shoulders. The remaining two
